@@ -18,6 +18,7 @@ next-env.d.ts
 # local database (sample data is re-created by the seed script)
 /data/*.db
 /data/*.db-*
+/data/.test/
 
 # env files: only the placeholder example is committed
 .env*

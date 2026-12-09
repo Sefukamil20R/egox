@@ -5,7 +5,9 @@ const BASE_URL = `http://localhost:${PORT}`;
 
 /**
  * End-to-end tests run against the production build (`npm run test:e2e` builds
- * first), on a desktop and a mobile viewport.
+ * first), on a desktop and a mobile viewport. They use their own database file,
+ * reset to the sample data before the server starts, so tests never touch the
+ * development database and always see the same records.
  */
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -22,10 +24,13 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: `npm run start -- --port ${PORT}`,
+    command: `npm run db:reset && npm run start -- --port ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { APP_BASE_URL: BASE_URL },
+    env: {
+      APP_BASE_URL: BASE_URL,
+      DATABASE_URL: "file:./data/e2e.db",
+    },
   },
 });

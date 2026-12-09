@@ -14,9 +14,9 @@ A web-first climate platform for discovering environmental initiatives, explorin
 
 ## Project status
 
-Phase 1 (toolchain) is complete: the application shell builds and runs, with automated checks in place.
+Phases 1–2 are complete: toolchain, design system, application shell, domain model, database and coherent sample data.
 
-**Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Zod · Vitest · Playwright.
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Zod · Drizzle ORM + libSQL (SQLite) · Vitest · Playwright.
 
 ## Getting started
 
@@ -27,6 +27,8 @@ npm install
 cp .env.example .env.local   # optional: every variable has a safe default or degrades gracefully
 npm run dev                  # http://localhost:3000
 ```
+
+`npm run dev` first runs `db:setup`, which applies migrations to the local SQLite file (`data/egox.db`) and loads the sample data only if the database is empty. Your edits are never overwritten; use `npm run db:reset` to restore the original sample data.
 
 On startup the server prints which optional features are active (public base URL, admin, assistant mode). It never prints secret values. If a value is malformed, the server logs the exact problem and answers every request with an error until the value is fixed.
 
@@ -42,6 +44,10 @@ On startup the server prints which optional features are active (public base URL
 | `npm run test:e2e` | Production build, then Playwright on desktop and mobile viewports, including axe accessibility checks. First run once: `npx playwright install chromium` |
 | `npm run format` / `format:check` | Prettier |
 | `npm run check` | lint + typecheck + unit tests + format check |
+| `npm run db:setup` | Apply migrations; load sample data only into an empty database |
+| `npm run db:reset` | Apply migrations and **replace all data** with the sample dataset |
+| `npm run db:migrate` | Apply pending migrations only |
+| `npm run db:generate` | Generate a new SQL migration after changing `src/server/db/schema.ts` |
 
 ## Environment variables
 

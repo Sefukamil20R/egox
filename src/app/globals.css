@@ -1,13 +1,176 @@
 @import "tailwindcss";
 
 /*
- * Phase 1 baseline only. The E-GOX design tokens (palette, type scale,
- * spacing, radii) replace this in Phase 2.
+ * E-GOX design tokens: "field register".
+ *
+ * Warm survey-paper surfaces, green-black ink, one deep highland-moss accent and
+ * a sparing ochre. Status hues (moss, lake, ochre, clay, slate) carry meaning only
+ * and always appear with an icon and a text label. Text/background pairs are
+ * contrast-checked in src/design/tokens.test.ts.
  */
-:root {
-  color-scheme: light;
+@theme {
+  /* Surfaces */
+  --color-paper: #f5f1e6;
+  --color-paper-raised: #fbf8f0;
+  --color-paper-sunken: #ece6d6;
+
+  /* Ink */
+  --color-ink: #16231c;
+  --color-ink-soft: #3b4840;
+  --color-ink-muted: #59665d;
+  /* Muted text on dark (ink) surfaces such as the footer and the demo strip. */
+  --color-mist: #a9b3a9;
+
+  /* Hairlines */
+  --color-rule: #d6cdb8;
+  --color-rule-strong: #b3a88e;
+  /* Borders that identify a control (inputs, outline buttons): 3:1 against every surface. */
+  --color-control: #8c8169;
+
+  /* Accent: highland moss */
+  --color-moss-50: #e9efe4;
+  --color-moss-100: #d6e2cf;
+  --color-moss-500: #4f8a63;
+  --color-moss-600: #3a6f4e;
+  --color-moss-700: #2a5a3f;
+  --color-moss-800: #1f4630;
+  --color-moss-900: #13301f;
+
+  /* Highlight: teff ochre (used sparingly) */
+  --color-ochre-50: #f6e8cc;
+  --color-ochre-400: #d29a3c;
+  --color-ochre-800: #7a4a0c;
+
+  /* Status hues */
+  --color-lake-50: #ddebf0;
+  --color-lake-700: #235c74;
+  --color-clay-50: #f6e0d7;
+  --color-clay-700: #9c3a24;
+  --color-slate-50: #e6e8e8;
+  --color-slate-700: #4f5a63;
+
+  /* Type scale: fluid display sizes, fixed text sizes */
+  --text-display-xl: clamp(2.75rem, 1.55rem + 4.6vw, 5.25rem);
+  --text-display-xl--line-height: 1;
+  --text-display-xl--letter-spacing: -0.025em;
+  --text-display-lg: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
+  --text-display-lg--line-height: 1.04;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-md: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-display-md--line-height: 1.1;
+  --text-display-md--letter-spacing: -0.015em;
+  --text-display-sm: 1.5rem;
+  --text-display-sm--line-height: 1.2;
+  /* 17px on narrow phones, rising to 19px from tablet widths. */
+  --text-lede: clamp(1.0625rem, 0.97rem + 0.45vw, 1.1875rem);
+  --text-lede--line-height: 1.6;
+  --text-eyebrow: 0.75rem;
+  --text-eyebrow--line-height: 1.3;
+  --text-eyebrow--letter-spacing: 0.09em;
+
+  /* Shape */
+  --radius-tag: 0.25rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.875rem;
+
+  /* Elevation: almost flat; one soft shadow for floating surfaces */
+  --shadow-float: 0 1px 2px rgb(22 35 28 / 0.06), 0 12px 32px -8px rgb(22 35 28 / 0.18);
+
+  /* Layout */
+  --container-page: 76rem;
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-body {
-  font-family: system-ui, sans-serif;
+/* Font families come from next/font (self-hosted at build time). */
+@theme inline {
+  --font-display: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    font-size: 1rem;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-moss-100);
+    color: var(--color-moss-900);
+  }
+
+  /* One consistent, high-visibility focus ring for every interactive element. */
+  :focus-visible {
+    outline: 2px solid var(--color-moss-700);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Page gutters: 20px on phones, 32px on tablets, 48px on desktop. */
+@utility page-container {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+  @media (width >= 80rem) {
+    padding-inline: 3rem;
+  }
+}
+
+/* Small uppercase label used for section eyebrows, metadata keys and tags. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  line-height: var(--text-eyebrow--line-height);
+  letter-spacing: var(--text-eyebrow--letter-spacing);
+  text-transform: uppercase;
+}
+
+/* Faint survey-grid texture for hero and map frames. Decorative only. */
+@utility survey-grid {
+  background-image:
+    linear-gradient(to right, rgb(22 35 28 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(22 35 28 / 0.05) 1px, transparent 1px);
+  background-size: 2rem 2rem;
 }
