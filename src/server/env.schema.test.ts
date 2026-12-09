@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_DATABASE_URL,
+  DEFAULT_MAP_TILE_URL,
+  DEV_DEFAULT_BASE_URL,
+  EnvValidationError,
+  describeEnv,
+  parseEnv,
+} from "./env.schema";
+
+const VALID_PASSCODE = "correct-horse-battery"; // 21 chars
+const VALID_SECRET = "s".repeat(32);
+
+describe("parseEnv", () => {
+  it("applies safe defaults for an empty development environment", () => {
+    const env = parseEnv({ NODE_ENV: "development" });
+
+    expect(env.appBaseUrl).toEqual({ origin: DEV_DEFAULT_BASE_URL, source: "development-default" });
+    expect(env.database).toEqual({ url: DEFAULT_DATABASE_URL, authToken: undefined });
+    expect(env.admin).toEqual({ enabled: false, reason: "ADMIN_PASSCODE is not set" });
+    expect(env.gemini).toEqual({ configured: false, reason: "GEMINI_API_KEY is not set" });
+    expect(env.trustProxy).toBe(false);
+    expect(env.mapTileUrl).toBe(DEFAULT_MAP_TILE_URL);
+  });
+
+  it("treats blank values from .env files as unset", () => {
+    const env = parseEnv({
+      NODE_ENV: "development",
+      APP_BASE_URL: "",
+      DATABASE_URL: "  ",
+      ADMIN_PASSCODE: "",
+      TRUST_PROXY: "",
+      MAP_TILE_URL: "",
+    });
+
+    expect(env.appBaseUrl?.source).toBe("development-default");
+    expect(env.database.url).toBe(DEFAULT_DATABASE_URL);
+    expect(env.admin.enabled).toBe(false);
+    expect(env.trustProxy).toBe(false);
+  });
+
+  describe("APP_BASE_URL", () => {
+    it("normalizes a configured origin and drops a trailing slash", () => {
+      const env = parseEnv({ NODE_ENV: "production", APP_BASE_URL: "https://egox.example/" });
+      expect(env.appBaseUrl).toEqual({ origin: "https://egox.example", source: "configured" });
+    });
+
+    it("accepts a LAN address with a port for phone QR testing", () => {
+      const env = parseEnv({ NODE_ENV: "development", APP_BASE_URL: "http://192.168.1.20:3000" });
+      expect(env.appBaseUrl?.origin).toBe("http://192.168.1.20:3000");
+    });
+
+    it("is null in production when unset, with no fallback to a guessed host", () => {
+      expect(parseEnv({ NODE_ENV: "production" }).appBaseUrl).toBeNull();
+    });
+
+    it.each([
+      ["a path", "https://egox.example/app"],
+      ["a query string", "https://egox.example/?a=1"],
+      ["a non-http protocol", "ftp://egox.example"],
+      ["a relative value", "egox.example"],
+    ])("rejects %s", (_label, value) => {
+      expect(() => parseEnv({ NODE_ENV: "production", APP_BASE_URL: value })).toThrow(
+        EnvValidationError,
+      );
+    });
+  });
+
+  describe("admin configuration fails closed", () => {
+    it("enables admin only when passcode and secret are both strong enough", () => {
+      const env = parseEnv({ ADMIN_PASSCODE: VALID_PASSCODE, SESSION_SECRET: VALID_SECRET });
+      expect(env.admin).toEqual({
+        enabled: true,
+        passcode: VALID_PASSCODE,
+        sessionSecret: VALID_SECRET,
+      });
+    });
+
+    it.each([
+      [{ ADMIN_PASSCODE: "short" }, "ADMIN_PASSCODE must be at least 12 characters"],
+      [{ ADMIN_PASSCODE: VALID_PASSCODE }, "SESSION_SECRET is not set"],
+      [
+        { ADMIN_PASSCODE: VALID_PASSCODE, SESSION_SECRET: "too-short" },
+        "SESSION_SECRET must be at least 32 characters",
+      ],
+    ])("stays disabled for %o", (input, reason) => {
+      expect(parseEnv(input).admin).toEqual({ enabled: false, reason });
+    });
+  });
+
+  describe("Gemini configuration", () => {
+    it("is configured only with both key and model", () => {
+      const env = parseEnv({ GEMINI_API_KEY: "key", GEMINI_MODEL: "model-name" });
+      expect(env.gemini).toEqual({ configured: true, apiKey: "key", model: "model-name" });
+    });
+
+    it("reports a missing model instead of guessing one", () => {
+      expect(parseEnv({ GEMINI_API_KEY: "key" }).gemini).toEqual({
+        configured: false,
+        reason: "GEMINI_MODEL is not set",
+      });
+    });
+  });
+
+  it("parses TRUST_PROXY strictly", () => {
+    expect(parseEnv({ TRUST_PROXY: "true" }).trustProxy).toBe(true);
+    expect(() => parseEnv({ TRUST_PROXY: "yes" })).toThrow(EnvValidationError);
+  });
+
+  it("requires tile URLs to be https with z/x/y placeholders", () => {
+    const custom = "https://tiles.example/{z}/{x}/{y}.png";
+    expect(parseEnv({ MAP_TILE_URL: custom }).mapTileUrl).toBe(custom);
+    expect(() => parseEnv({ MAP_TILE_URL: "https://tiles.example/tile.png" })).toThrow(
+      EnvValidationError,
+    );
+    expect(() => parseEnv({ MAP_TILE_URL: "http://tiles.example/{z}/{x}/{y}.png" })).toThrow(
+      EnvValidationError,
+    );
+  });
+
+  it("rejects an unknown NODE_ENV", () => {
+    expect(() => parseEnv({ NODE_ENV: "staging" })).toThrow(EnvValidationError);
+  });
+});
+
+describe("describeEnv", () => {
+  it("never includes secret values in the startup summary", () => {
+    const env = parseEnv({
+      ADMIN_PASSCODE: VALID_PASSCODE,
+      SESSION_SECRET: VALID_SECRET,
+      GEMINI_API_KEY: "super-secret-api-key",
+      GEMINI_MODEL: "model-name",
+      DATABASE_AUTH_TOKEN: "secret-db-token",
+    });
+    const summary = describeEnv(env).join("\n");
+
+    expect(summary).not.toContain(VALID_PASSCODE);
+    expect(summary).not.toContain(VALID_SECRET);
+    expect(summary).not.toContain("super-secret-api-key");
+    expect(summary).not.toContain("secret-db-token");
+    expect(summary).toContain("Admin: enabled");
+  });
+
+  it("warns that the development default cannot be scanned by phones", () => {
+    const summary = describeEnv(parseEnv({ NODE_ENV: "development" })).join("\n");
+    expect(summary).toMatch(/phones cannot open localhost/);
+  });
+});

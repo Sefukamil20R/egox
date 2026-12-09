@@ -1,0 +1,31 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+/coverage
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# local database (sample data is re-created by the seed script)
+/data/*.db
+/data/*.db-*
+
+# env files: only the placeholder example is committed
+.env*
+!.env.example
+
+# misc
+.DS_Store
+Thumbs.db
+*.pem
+npm-debug.log*
+.vercel

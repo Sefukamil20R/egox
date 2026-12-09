@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/*
+ * Phase 1 baseline only. The E-GOX design tokens (palette, type scale,
+ * spacing, radii) replace this in Phase 2.
+ */
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+}

@@ -14,32 +14,49 @@ A web-first climate platform for discovering environmental initiatives, explorin
 
 ## Project status
 
-This repository is being prepared for implementation. The actual framework, dependencies, persistence provider, and run commands must be confirmed from the repository before setup instructions are finalized.
+Phase 1 (toolchain) is complete: the application shell builds and runs, with automated checks in place.
+
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Zod · Vitest · Playwright.
 
 ## Getting started
 
-Once the application scaffold is in place:
+Requires Node.js 22.12 or newer (developed on Node 24) and npm.
 
-1. Clone the repository.
-2. Install dependencies using the package manager indicated by the committed lockfile.
-3. Copy `.env.example` to `.env.local` (if the project uses environment variables).
-4. Configure only the services you intend to use.
-5. Run the development command documented by the application package scripts.
+```bash
+npm install
+cp .env.example .env.local   # optional: every variable has a safe default or degrades gracefully
+npm run dev                  # http://localhost:3000
+```
 
-Do not guess commands or environment variables; update this section after verifying the actual implementation.
+On startup the server prints which optional features are active (public base URL, admin, assistant mode). It never prints secret values. If a value is malformed, the server logs the exact problem and answers every request with an error until the value is fixed.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / serve it |
+| `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
+| `npm run typecheck` | Generates route types, then `tsc --noEmit` |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:e2e` | Production build, then Playwright on desktop and mobile viewports, including axe accessibility checks. First run once: `npx playwright install chromium` |
+| `npm run format` / `format:check` | Prettier |
+| `npm run check` | lint + typecheck + unit tests + format check |
 
 ## Environment variables
 
-The application may use server-side Gemini configuration:
+All variables are documented in [`.env.example`](.env.example), which contains placeholders only. They are validated in one server-only module (`src/server/env.schema.ts`).
 
-```env
-GEMINI_API_KEY=
-GEMINI_MODEL=
-```
+| Variable | Default / behaviour when unset |
+|---|---|
+| `APP_BASE_URL` | `http://localhost:3000` in development; **required in production**. It is the only source for QR and canonical URLs: the request Host header is never used. Set it to your LAN address to scan QR codes with a phone. |
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Local file `file:./data/egox.db`; the token is only for a hosted libSQL database |
+| `ADMIN_PASSCODE`, `SESSION_SECRET` | Admin disabled (fails closed). It needs a passcode of 12+ characters and a secret of 32+ characters. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Assistant runs in labelled retrieval-only mode (no AI generation) |
+| `TRUST_PROXY` | `false`: proxy IP headers are ignored |
+| `MAP_TILE_URL` | OpenStreetMap standard tiles |
 
-These are placeholders only. The API key must remain server-side and must never be committed. The app should remain usable in a clearly labelled fallback mode when Gemini is not configured.
-
-Add database and public base URL variables here only after the chosen persistence and deployment strategy is implemented. Keep `.env.example` free of real credentials.
+Secrets stay server-side and must never be committed.
 
 ## Data and trust
 
