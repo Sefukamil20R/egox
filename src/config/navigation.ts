@@ -18,6 +18,11 @@ export const PRIMARY_NAV: NavItem[] = [
     label: "Trees",
     description: "Every tree, its QR tag and its monitoring history",
   },
+  {
+    href: "/assistant",
+    label: "Assistant",
+    description: "Questions answered from the records, with sources",
+  },
   { href: "/about", label: "About", description: "Our mission and how records are kept" },
 ];
 
@@ -32,6 +37,7 @@ export const FOOTER_GROUPS: { title: string; links: { href: Route; label: string
       { href: "/projects", label: "Projects" },
       { href: MAP_VIEW_HREF, label: "Project map" },
       { href: "/trees", label: "Trees" },
+      { href: "/assistant", label: "Climate assistant" },
     ],
   },
   {

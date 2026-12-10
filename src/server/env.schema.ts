@@ -20,6 +20,14 @@ export const DEFAULT_DATABASE_URL = "file:./data/egox.db";
 export const DEFAULT_MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 export const MIN_ADMIN_PASSCODE_LENGTH = 12;
 export const MIN_SESSION_SECRET_LENGTH = 32;
+export const RECOMMENDED_GEMINI_MODEL = "gemini-2.5-flash-lite";
+/**
+ * Application caps on Gemini calls. They protect the free-tier quota and must be
+ * set below the limits Google AI Studio shows for the project, which vary by
+ * model and account. They are not a guarantee against charges if billing is
+ * ever linked to the Google project.
+ */
+export const DEFAULT_ASSISTANT_LIMITS = { maxPerMinute: 8, maxPerDay: 200, visitorPerMinute: 6 };
 
 /** `.env` files often contain `KEY=` with no value; treat that as unset. */
 const blankToUndefined = (value: unknown) =>
@@ -55,6 +63,17 @@ const styleUrl = z.preprocess(
     .default(DEFAULT_MAP_STYLE_URL),
 );
 
+const positiveInt = (fallback: number) =>
+  z.preprocess(
+    blankToUndefined,
+    z.coerce
+      .number({ error: "must be a whole number" })
+      .int("must be a whole number")
+      .min(1, "must be at least 1")
+      .max(100_000)
+      .default(fallback),
+  );
+
 const rawEnvSchema = z.object({
   NODE_ENV: z.preprocess(
     blankToUndefined,
@@ -67,6 +86,10 @@ const rawEnvSchema = z.object({
   SESSION_SECRET: optionalText,
   GEMINI_API_KEY: optionalText,
   GEMINI_MODEL: optionalText,
+  ASSISTANT_MAX_RPM: positiveInt(DEFAULT_ASSISTANT_LIMITS.maxPerMinute),
+  ASSISTANT_MAX_RPD: positiveInt(DEFAULT_ASSISTANT_LIMITS.maxPerDay),
+  ASSISTANT_VISITOR_RPM: positiveInt(DEFAULT_ASSISTANT_LIMITS.visitorPerMinute),
+  RATE_LIMIT_SECRET: optionalText,
   TRUST_PROXY: z.preprocess(
     blankToUndefined,
     z
@@ -88,6 +111,8 @@ export type AdminConfig =
 export type GeminiConfig =
   { configured: true; apiKey: string; model: string } | { configured: false; reason: string };
 
+export type AssistantLimits = { maxPerMinute: number; maxPerDay: number; visitorPerMinute: number };
+
 export type ServerEnv = {
   nodeEnv: "development" | "production" | "test";
   isProduction: boolean;
@@ -96,6 +121,9 @@ export type ServerEnv = {
   database: { url: string; authToken: string | undefined };
   admin: AdminConfig;
   gemini: GeminiConfig;
+  assistantLimits: AssistantLimits;
+  /** Key for hashing client addresses in rate limits; null means a random per-process key. */
+  rateLimitSecret: string | null;
   trustProxy: boolean;
   mapStyleUrl: string;
 };
@@ -153,6 +181,12 @@ export function parseEnv(raw: Record<string, string | undefined>): ServerEnv {
     database: { url: env.DATABASE_URL, authToken: env.DATABASE_AUTH_TOKEN },
     admin: resolveAdmin(env.ADMIN_PASSCODE, env.SESSION_SECRET),
     gemini: resolveGemini(env.GEMINI_API_KEY, env.GEMINI_MODEL),
+    assistantLimits: {
+      maxPerMinute: env.ASSISTANT_MAX_RPM,
+      maxPerDay: env.ASSISTANT_MAX_RPD,
+      visitorPerMinute: env.ASSISTANT_VISITOR_RPM,
+    },
+    rateLimitSecret: env.RATE_LIMIT_SECRET ?? env.SESSION_SECRET ?? null,
     trustProxy: env.TRUST_PROXY,
     mapStyleUrl: env.MAP_STYLE_URL,
   };
@@ -169,11 +203,12 @@ export function describeEnv(env: ServerEnv): string[] {
 
   return [
     `Environment: ${env.nodeEnv}`,
+    `Client addresses: ${env.trustProxy ? "from X-Forwarded-For (TRUST_PROXY=true)" : "not available; visitor rate limits are shared (TRUST_PROXY=false)"}`,
     baseUrlLine,
     `Database: ${env.database.url.startsWith("file:") ? "local file" : "remote libSQL"}`,
     env.admin.enabled ? "Admin: enabled" : `Admin: disabled (${env.admin.reason})`,
     env.gemini.configured
-      ? `Assistant: Gemini (${env.gemini.model})`
+      ? `Assistant: Gemini (${env.gemini.model}); app caps ${env.assistantLimits.maxPerMinute}/min, ${env.assistantLimits.maxPerDay}/day (keep below the limits in Google AI Studio)`
       : `Assistant: retrieval-only mode (${env.gemini.reason})`,
   ];
 }

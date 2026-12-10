@@ -117,3 +117,11 @@ export async function getTreeProfile(db: Database, publicId: string): Promise<Tr
 
   return { ...toTree(row.tree), project: row.project, events: events.map(toEvent) };
 }
+
+/** Every monitoring visit, oldest first, for building per-tree summaries in one query. */
+export async function listMonitoringEvents(db: Database): Promise<MonitoringEvent[]> {
+  const rows = await db.query.monitoringEvents.findMany({
+    orderBy: [asc(monitoringEvents.observedOn)],
+  });
+  return rows.map(toEvent);
+}

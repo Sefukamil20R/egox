@@ -36,6 +36,12 @@ export default defineConfig({
     env: {
       APP_BASE_URL: BASE_URL,
       DATABASE_URL: "file:./data/e2e.db",
+      // Never call Gemini from tests, even if a developer's .env.local has a key.
+      // The AI-written state is exercised with a mocked response in the browser.
+      GEMINI_API_KEY: "",
+      // All test requests share one client key (no trusted proxy), so the
+      // per-visitor limit is raised here; its 429 path is tested separately.
+      ASSISTANT_VISITOR_RPM: "1000",
     },
   },
 });

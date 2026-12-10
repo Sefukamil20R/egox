@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_ASSISTANT_LIMITS,
   DEFAULT_DATABASE_URL,
   DEFAULT_MAP_STYLE_URL,
   DEV_DEFAULT_BASE_URL,
   EnvValidationError,
+  RECOMMENDED_GEMINI_MODEL,
   describeEnv,
   parseEnv,
 } from "./env.schema";
@@ -142,5 +144,35 @@ describe("describeEnv", () => {
   it("warns that the development default cannot be scanned by phones", () => {
     const summary = describeEnv(parseEnv({ NODE_ENV: "development" })).join("\n");
     expect(summary).toMatch(/phones cannot open localhost/);
+  });
+});
+
+describe("assistant settings", () => {
+  it("default the app caps and fall back to SESSION_SECRET for hashing", () => {
+    const env = parseEnv({ SESSION_SECRET: "x".repeat(32) });
+    expect(env.assistantLimits).toEqual(DEFAULT_ASSISTANT_LIMITS);
+    expect(env.rateLimitSecret).toBe("x".repeat(32));
+    expect(parseEnv({}).rateLimitSecret).toBeNull();
+  });
+
+  it("accept configured caps and reject invalid ones", () => {
+    const env = parseEnv({
+      ASSISTANT_MAX_RPM: "5",
+      ASSISTANT_MAX_RPD: "100",
+      ASSISTANT_VISITOR_RPM: "2",
+    });
+    expect(env.assistantLimits).toEqual({ maxPerMinute: 5, maxPerDay: 100, visitorPerMinute: 2 });
+    expect(() => parseEnv({ ASSISTANT_MAX_RPM: "0" })).toThrow(EnvValidationError);
+    expect(() => parseEnv({ ASSISTANT_MAX_RPD: "lots" })).toThrow(EnvValidationError);
+  });
+
+  it("describe the caps and proxy trust without printing secrets", () => {
+    const lines = describeEnv(
+      parseEnv({ GEMINI_API_KEY: "AIza-secret-key", GEMINI_MODEL: RECOMMENDED_GEMINI_MODEL }),
+    ).join("\n");
+    expect(lines).toContain("Gemini (gemini-2.5-flash-lite)");
+    expect(lines).toContain("keep below the limits in Google AI Studio");
+    expect(lines).toContain("TRUST_PROXY=false");
+    expect(lines).not.toContain("AIza-secret-key");
   });
 });

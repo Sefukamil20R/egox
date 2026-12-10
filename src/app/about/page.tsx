@@ -1,5 +1,9 @@
 import {
   ArrowRight,
+  ArrowUpRight,
+  BookOpenText,
+  FileText,
+  ShieldCheck,
   CalendarCheck,
   ClipboardCheck,
   Fingerprint,
@@ -18,6 +22,8 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionHeading } from "@/components/layout/section-heading";
+import { formatCalendarDate } from "@/domain/calendar-date";
+import { loadKnowledgeDocuments } from "@/server/assistant/knowledge";
 import { Button } from "@/components/ui/button";
 import { PROJECT_STATUS_COLOR, ProjectStatusBadge } from "@/components/ui/status-badge";
 import { MAP_VIEW_HREF } from "@/config/navigation";
@@ -131,6 +137,9 @@ const credits = [
 ] as const;
 
 export default function AboutPage() {
+  const knowledge = loadKnowledgeDocuments();
+  const notes = knowledge.filter((doc) => doc.kind === "note");
+  const publications = knowledge.filter((doc) => doc.kind === "publication");
   return (
     <>
       <header className="on-dark relative overflow-hidden canopy-backdrop text-white">
@@ -151,6 +160,7 @@ export default function AboutPage() {
                 ["#how-records-connect", "How records connect"],
                 ["#how-records-are-kept", "Method"],
                 ["#project-status", "Status"],
+                ["#knowledge", "Knowledge base"],
                 ["#credits", "Credits"],
               ].map(([href, label]) => (
                 <li key={href}>
@@ -331,6 +341,101 @@ export default function AboutPage() {
               </div>
             ))}
           </dl>
+        </div>
+      </section>
+
+      {/* Knowledge base: what the climate assistant answers from. */}
+      <section aria-labelledby="knowledge" className="scroll-mt-28 bg-cloud py-20 md:py-28">
+        <div className="page-container">
+          <SectionHeading
+            id="knowledge"
+            kicker="Climate assistant"
+            title="What the assistant knows."
+            lede="It answers only from these sources and the live project and tree records, and cites them with every answer. Publications are summarised in E-GOX's own words from the pages listed."
+          />
+          <h3 className="mt-12 flex items-center gap-3 font-semibold text-ink md:mt-16">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-white text-canopy-700">
+              <BookOpenText aria-hidden="true" className="size-4" />
+            </span>
+            Reviewed publications
+          </h3>
+          <ul className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {publications.map((doc) => (
+              <li
+                key={doc.id}
+                id={doc.id}
+                className="flex scroll-mt-28 flex-col rounded-[1.5rem] border border-line bg-white p-6 transition-shadow duration-300 hover:shadow-soft"
+              >
+                <p className="text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase">
+                  {doc.publisher}
+                </p>
+                <a
+                  href={doc.url ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 font-display text-lg leading-snug font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:text-canopy-600 hover:decoration-canopy-600"
+                >
+                  {doc.title}
+                  <ArrowUpRight aria-hidden="true" className="ml-0.5 inline size-4 align-[-2px]" />
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                <p className="mt-4 flex-1 text-[0.8125rem] leading-relaxed text-ink-soft">
+                  Sections used: {doc.sections.map((section) => section.heading).join("; ")}
+                </p>
+                <p className="mt-5 border-t border-line pt-4 text-xs text-ink-muted">
+                  {doc.publishedAt && <>Published {doc.publishedAt} · </>}
+                  {doc.accessedAt && <>Read {formatCalendarDate(doc.accessedAt)}</>}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="rounded-[1.75rem] border border-line bg-white p-6 md:p-8 lg:col-span-7">
+              <h3 className="flex items-center gap-3 font-semibold text-ink">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-cloud text-canopy-700">
+                  <FileText aria-hidden="true" className="size-4" />
+                </span>
+                E-GOX guides
+              </h3>
+              <ul className="mt-5 space-y-3 text-[0.9375rem]">
+                {notes.map((doc) => (
+                  <li key={doc.id} id={doc.id} className="scroll-mt-28">
+                    <p className="font-medium text-ink">{doc.title}</p>
+                    <p className="text-[0.8125rem] text-ink-muted">
+                      {doc.sections.map((section) => section.heading).join(" · ")}
+                    </p>
+                  </li>
+                ))}
+                <li>
+                  <p className="font-medium text-ink">What E-GOX labels mean</p>
+                  <p className="text-[0.8125rem] text-ink-muted">
+                    Project statuses · Tree statuses · Project categories
+                  </p>
+                </li>
+              </ul>
+            </div>
+            <div className="on-dark rounded-[1.75rem] bg-canopy-900 p-6 text-white md:p-8 lg:col-span-5">
+              <h3 className="flex items-center gap-3 font-semibold">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-white/[0.08] text-lime">
+                  <ShieldCheck aria-hidden="true" className="size-4" />
+                </span>
+                Your questions
+              </h3>
+              <p className="mt-4 text-[0.9375rem] leading-relaxed text-mint">
+                Conversations aren&apos;t saved. When AI answers are switched on, questions and the
+                matching passages are sent to Google&apos;s Gemini API, and on its free tier Google
+                may use them to improve its products, so please leave out personal details. Request
+                limits use a one-way hash of your network address, never the address itself.
+              </p>
+              <Link
+                href="/assistant"
+                className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-lime hover:text-white"
+              >
+                Ask the assistant
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

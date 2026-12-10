@@ -7,7 +7,7 @@ A web-first climate platform for discovering environmental initiatives, explorin
 ## Product capabilities
 
 - responsive public website introducing E-GOX, its mission and sample initiatives;
-- AI climate assistant grounded in a clearly identified sample knowledge base, with source labels and honest unknown-answer behavior;
+- climate assistant (`/assistant`) that answers only from the live project and tree records, E-GOX guides and three reviewed publications, cites every claim, and says when it has no reliable answer. With Gemini (free tier) it writes answers; without it, it shows the matching passages word for word. A quiet launcher on public pages opens a compact panel onto the same assistant, and can carry its conversation into the full page;
 - digital tree identity: a searchable tree directory, public profiles with monitoring history, and QR codes that download as PNG or SVG or print as an identification tag;
 - interactive map of illustrative environmental projects across Ethiopia;
 - management dashboard for creating and editing project and tree records and updating their status (in development).
@@ -56,8 +56,10 @@ All variables are documented in [`.env.example`](.env.example), which contains p
 | `APP_BASE_URL` | `http://localhost:3000` in development; **required in production**. It is the only source for QR and canonical URLs: the request Host header is never used. Set it to your LAN address to scan QR codes with a phone. |
 | `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Local file `file:./data/egox.db`; the token is only for a hosted libSQL database |
 | `ADMIN_PASSCODE`, `SESSION_SECRET` | Admin disabled (fails closed). It needs a passcode of 12+ characters and a secret of 32+ characters. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Assistant runs in labelled retrieval-only mode (no AI generation) |
-| `TRUST_PROXY` | `false`: proxy IP headers are ignored |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Assistant shows matching passages, labelled as not AI-written. Free tier only; recommended model `gemini-2.5-flash-lite`; run `npm run assistant:check` to confirm the model works for your key and region |
+| `ASSISTANT_MAX_RPM`, `ASSISTANT_MAX_RPD`, `ASSISTANT_VISITOR_RPM` | 8/min, 200/day, 6 per visitor per minute. Set them below the limits Google AI Studio shows for your project; they protect the free quota and are not a billing control |
+| `RATE_LIMIT_SECRET` | Falls back to `SESSION_SECRET`, then a random key per server start |
+| `TRUST_PROXY` | `false`: proxy IP headers are ignored, so all visitors share one assistant rate-limit bucket |
 | `MAP_STYLE_URL` | OpenFreeMap "positron" vector style (no key). If it cannot load, the map still draws Ethiopia's boundaries and projects from local data. |
 
 Secrets stay server-side and must never be committed.

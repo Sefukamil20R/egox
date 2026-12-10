@@ -17,6 +17,7 @@ const PUBLIC_PAGES = [
   "/projects/entoto-ridge-native-canopy",
   "/projects/lake-tana-shoreline-buffer",
   "/about",
+  "/assistant",
 ] as const;
 
 function collectErrors(page: Page) {

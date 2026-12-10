@@ -91,6 +91,10 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-rise: rise 0.7s var(--ease-out-soft) both;
   --animate-pulse-ring: pulse-ring 2.4s var(--ease-out-soft) infinite;
+  --animate-sweep: sweep 1.2s ease-in-out infinite;
+  --animate-panel-in: panel-in 0.32s var(--ease-out-soft) both;
+  --animate-sheet-in: sheet-in 0.36s var(--ease-out-soft) both;
+  --animate-fade-in: fade-in 0.24s ease-out both;
 
   @keyframes rise {
     from {
@@ -100,6 +104,44 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
     }
   }
 

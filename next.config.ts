@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   // Compile-time checking of internal links: a mistyped route fails the build
   // instead of becoming a dead link.
   typedRoutes: true,
+  // The assistant reads its curated knowledge files at runtime.
+  outputFileTracingIncludes: {
+    "/api/assistant": ["./content/knowledge/**/*"],
+    "/assistant": ["./content/knowledge/**/*"],
+    "/about": ["./content/knowledge/**/*"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

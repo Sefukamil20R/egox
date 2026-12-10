@@ -6,7 +6,15 @@
  * hand-edited row cannot store an invalid category, status or location.
  */
 import { sql } from "drizzle-orm";
-import { check, index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 import { ETHIOPIA_BOUNDS, ETHIOPIA_REGIONS } from "@/config/ethiopia";
 import { PROJECT_CATEGORIES, PROJECT_STATUSES } from "@/domain/project";
 import { TREE_STATUSES } from "@/domain/tree";
@@ -137,5 +145,24 @@ export const statusChanges = sqliteTable(
   (t) => [
     check("status_changes_record_type_valid", sql`${t.recordType} IN ('project', 'tree')`),
     index("status_changes_record_idx").on(t.recordType, t.recordId, t.changedAt),
+  ],
+);
+
+/**
+ * Fixed-window request counters (assistant, later admin login). Keys are HMACs
+ * of client addresses or fixed names such as `site:gemini`; raw IP addresses
+ * are never stored. Old windows are deleted as new requests arrive.
+ */
+export const rateLimits = sqliteTable(
+  "rate_limits",
+  {
+    keyHash: text("key_hash").notNull(),
+    bucket: text("bucket").notNull(),
+    windowStart: integer("window_start").notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.keyHash, t.bucket, t.windowStart] }),
+    index("rate_limits_window_idx").on(t.windowStart),
   ],
 );

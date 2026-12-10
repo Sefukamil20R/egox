@@ -22,9 +22,11 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db.mts migrate",
     "db:setup": "tsx scripts/db.mts setup",
-    "db:reset": "tsx scripts/db.mts reset"
+    "db:reset": "tsx scripts/db.mts reset",
+    "assistant:check": "tsx scripts/assistant-check.mts"
   },
   "dependencies": {
+    "@google/genai": "3.9.0",
     "@libsql/client": "0.18.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
