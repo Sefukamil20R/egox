@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { treeHref } from "@/components/trees/links";
 import { TreeStatusBadge } from "@/components/ui/status-badge";
 import { formatCalendarDate } from "@/domain/calendar-date";
 import type { ProjectTree } from "@/domain/records";
@@ -33,7 +35,12 @@ export function TreeRegister({ trees, className }: { trees: ProjectTree[]; class
                 scope="row"
                 className="px-5 py-4 font-mono text-[0.8125rem] font-normal whitespace-nowrap text-ink"
               >
-                {tree.publicId}
+                <Link
+                  href={treeHref(tree.publicId)}
+                  className="text-canopy-600 underline decoration-line-strong underline-offset-4 transition-colors hover:text-canopy-900 hover:decoration-canopy-600"
+                >
+                  {tree.publicId}
+                </Link>
               </th>
               <td className="px-5 py-4">
                 <em className="text-ink">{tree.species}</em>
@@ -62,7 +69,12 @@ export function TreeRegister({ trees, className }: { trees: ProjectTree[]; class
         {trees.map((tree) => (
           <li key={tree.id} className="px-4 py-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[0.8125rem] text-ink">{tree.publicId}</span>
+              <Link
+                href={treeHref(tree.publicId)}
+                className="font-mono text-[0.8125rem] text-canopy-600 underline decoration-line-strong underline-offset-4"
+              >
+                {tree.publicId}
+              </Link>
               <TreeStatusBadge status={tree.status} size="sm" />
             </div>
             <p className="mt-2">

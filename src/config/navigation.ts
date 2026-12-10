@@ -13,8 +13,29 @@ export const PRIMARY_NAV: NavItem[] = [
     label: "Projects",
     description: "Environmental initiatives across Ethiopia",
   },
+  {
+    href: "/trees",
+    label: "Trees",
+    description: "Every tree, its QR tag and its monitoring history",
+  },
   { href: "/about", label: "About", description: "Our mission and how records are kept" },
 ];
 
-/** The project directory opened in its map view. */
-export const MAP_VIEW_HREF = "/projects?view=map" as Route;
+/** The interactive project map. Reached from the header's map button. */
+export const MAP_VIEW_HREF = "/map" as Route;
+
+/** Footer columns. Each destination appears once. */
+export const FOOTER_GROUPS: { title: string; links: { href: Route; label: string }[] }[] = [
+  {
+    title: "Explore",
+    links: [
+      { href: "/projects", label: "Projects" },
+      { href: MAP_VIEW_HREF, label: "Project map" },
+      { href: "/trees", label: "Trees" },
+    ],
+  },
+  {
+    title: "E-GOX",
+    links: [{ href: "/about", label: "About E-GOX" }],
+  },
+];

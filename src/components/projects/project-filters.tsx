@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { EthiopiaRegion } from "@/config/ethiopia";
-import { type DirectoryView, withDirectoryView } from "@/domain/directory-view";
+import { type DirectoryView, directoryHref } from "@/domain/directory-view";
 import {
   PROJECT_CATEGORIES,
   PROJECT_CATEGORY_INFO,
@@ -107,8 +107,7 @@ export function ProjectFilters({
   // view; typing in the search box replaces it, so each keystroke is not a step.
   function navigate(next: Values, nextView = view, history: "push" | "replace" = "push") {
     clearTimeout(searchTimer.current);
-    const query = withDirectoryView(projectFiltersToQueryString(toFilters(next)), nextView);
-    const href = `/projects${query}` as Route;
+    const href = directoryHref(projectFiltersToQueryString(toFilters(next)), nextView) as Route;
     startTransition(() => router[history](href, { scroll: false }));
   }
 
@@ -123,7 +122,7 @@ export function ProjectFilters({
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
       <form
-        action="/projects"
+        action={view === "map" ? "/map" : "/projects"}
         method="get"
         role="search"
         aria-label="Search projects"
@@ -165,7 +164,7 @@ export function ProjectFilters({
             className="absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin text-ink-muted"
           />
         )}
-        {view !== "split" && <input type="hidden" name="view" value={view} />}
+        {view === "list" && <input type="hidden" name="view" value={view} />}
       </form>
 
       <div className="-mx-5 flex [scrollbar-width:none] items-center gap-2 overflow-x-auto px-5 py-0.5 md:mx-0 md:px-0 lg:flex-1">

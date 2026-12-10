@@ -128,3 +128,11 @@ Each entry records the decision, the alternatives considered, the reason, and th
 - The footer carries "© 2026 E-GOX. All rights reserved." (the year is computed at build time).
 - Data credits appear only under About → Maps and credits.
 
+
+### D-20 · Page structure, the map page and tree identity
+
+- **Public pages:** Home, Projects (`/projects`), project records (`/projects/[slug]`), the interactive map (`/map`), About, Trees (`/trees`) and tree profiles (`/trees/[publicId]`). The platform pages, Climate Assistant and Management Dashboard, join the navigation in the change that builds them.
+- **Navigation:** the main navigation lists the sections (Projects, Trees, About), and the header's map button opens `/map`. Record pages are reached from directories, the map and related links, never from the navigation. Each footer link goes to a different page.
+- **Map page:** `/map` takes the same filters as `/projects`. `/projects?view=map` redirects there so old links keep working. The project list is a column beside the map, so it never covers it. With no filters set, the map frames the whole country. It zooms from level 3 to 16.
+- **QR tags:** `src/server/qr.ts` encodes only the canonical profile URL, built from `APP_BASE_URL` (never a request header), after checking the public ID pattern. The code is drawn as one SVG path, so it stays sharp in print. Tags only scan from a phone when `APP_BASE_URL` is an address the phone can reach, such as the machine's LAN address in development.
+- **Close-up maps:** close-up maps name nearby towns (`src/config/places.ts`, town centres rounded to two decimals) and lakes. Project cards also show a caption with the site's locality.

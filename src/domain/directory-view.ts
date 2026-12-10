@@ -20,3 +20,11 @@ export function withDirectoryView(queryString: string, view: DirectoryView): str
   if (view === DEFAULT_DIRECTORY_VIEW) return queryString;
   return queryString ? `${queryString}&view=${view}` : `?view=${view}`;
 }
+
+/**
+ * Canonical address of a directory layout. The map layout is its own page
+ * (/map); the list layouts live under /projects.
+ */
+export function directoryHref(queryString: string, view: DirectoryView): string {
+  return view === "map" ? `/map${queryString}` : `/projects${withDirectoryView(queryString, view)}`;
+}

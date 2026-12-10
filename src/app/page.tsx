@@ -1,12 +1,17 @@
 import { ArrowRight, Map as MapIcon, QrCode, Route as RouteIcon, ScanLine } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { atlasPercent } from "@/components/geo/atlas-geometry";
+import { AtlasSvg } from "@/components/geo/atlas-svg";
 import { HeroAtlas } from "@/components/geo/hero-atlas";
 import { SectionHeading } from "@/components/layout/section-heading";
 import { ProjectCard } from "@/components/projects/project-card";
+import { treeHref } from "@/components/trees/links";
+import { TreeQrTag } from "@/components/trees/tree-qr-tag";
 import { TreeRecordExcerpt } from "@/components/trees/tree-record-excerpt";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { CATEGORY_ICON } from "@/components/ui/category-label";
+import { PROJECT_STATUS_COLOR } from "@/components/ui/status-badge";
 import { HOME_FEATURES } from "@/config/editorial";
 import { MAP_VIEW_HREF } from "@/config/navigation";
 import { PROJECT_CATEGORIES, PROJECT_CATEGORY_INFO } from "@/domain/project";
@@ -14,6 +19,7 @@ import { projectFiltersToQueryString } from "@/domain/project-filters";
 import type { ProjectSummary } from "@/domain/records";
 import { getDb } from "@/server/db";
 import { listProjects } from "@/server/repositories/projects";
+import { treeQr } from "@/server/qr";
 import { getTreeProfile } from "@/server/repositories/trees";
 
 const NUMBER_WORDS = [
@@ -65,6 +71,7 @@ export default async function HomePage() {
   const featured = [HOME_FEATURES.leadProjectSlug, ...HOME_FEATURES.supportingProjectSlugs]
     .map((slug) => bySlug.get(slug))
     .filter((project): project is ProjectSummary => !!project);
+  const recordQr = recordTree ? treeQr(recordTree.publicId) : null;
   const regionCount = new Set(projects.map((project) => project.region)).size;
 
   return (
@@ -76,7 +83,7 @@ export default async function HomePage() {
       >
         <div className="page-container grid grid-cols-1 items-center gap-10 pt-12 pb-10 md:pt-16 lg:grid-cols-12 lg:gap-6 lg:pt-14 lg:pb-12">
           <div className="animate-rise lg:col-span-5">
-            <p className="kicker text-lime">Ethiopia Green Opportunity Exchange</p>
+            <p className="eyebrow text-lime">Ethiopia Green Opportunity Exchange</p>
             <h1
               id="hero-title"
               className="mt-5 font-display text-display-2xl font-semibold text-white"
@@ -151,20 +158,21 @@ export default async function HomePage() {
         <section
           id="tree-identity"
           aria-labelledby="tree-identity-title"
-          className="scroll-mt-16 bg-cloud py-20 md:py-28"
+          className="scroll-mt-16 overflow-hidden bg-cloud py-20 md:py-28"
         >
           <div className="page-container grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-6">
-              <p className="kicker text-lime-ink">Tree identity</p>
+              <p className="eyebrow text-lime-ink">Tree identity</p>
               <h2
                 id="tree-identity-title"
-                className="mt-3 font-display text-display-lg font-semibold text-ink"
+                className="mt-5 font-display text-display-lg font-semibold text-ink"
               >
                 Every tree carries its own story.
               </h2>
               <p className="mt-6 max-w-lg text-lede text-ink-soft">
-                Each tree has a permanent ID and a QR tag. Scan it in the field, or look it up
-                online, to see where it grows, who planted it and how it has done at every visit.
+                Each tree has a permanent ID and a QR tag. Scan the tag beside this text with your
+                phone camera, or open the profile here, to see where the tree grows, who planted it
+                and how it has done at every visit.
               </p>
               <ol className="mt-10 max-w-lg border-t border-line-strong">
                 {TREE_STEPS.map(({ icon: Icon, title, detail }, index) => (
@@ -185,9 +193,33 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ol>
+              <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Link
+                  href={treeHref(recordTree.publicId)}
+                  className="group inline-flex h-12 items-center gap-2 rounded-full bg-canopy-900 px-6 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-canopy-700"
+                >
+                  Open this tree&rsquo;s profile
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+                  />
+                </Link>
+                <ArrowLink href="/trees">Browse all trees</ArrowLink>
+              </div>
             </div>
-            <div className="lg:col-span-6 xl:col-span-5 xl:col-start-8">
-              <TreeRecordExcerpt tree={recordTree} />
+            <div className="relative lg:col-span-6">
+              <div className="flex flex-col items-center gap-8 sm:flex-row sm:items-end sm:justify-center lg:gap-0">
+                <TreeQrTag
+                  qr={recordQr}
+                  publicId={recordTree.publicId}
+                  species={recordTree.species}
+                  size="sm"
+                  className="order-2 shrink-0 sm:order-1 sm:mb-10 lg:relative lg:z-10 lg:-mr-10 lg:-rotate-3"
+                />
+                <div className="order-1 w-full max-w-[22rem] sm:order-2">
+                  <TreeRecordExcerpt tree={recordTree} />
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -238,15 +270,15 @@ export default async function HomePage() {
 
       {/* Closing call to action */}
       <section aria-labelledby="map-cta" className="page-container pb-20 md:pb-28">
-        <div className="on-dark relative overflow-hidden rounded-[2rem] canopy-backdrop px-6 py-14 text-white sm:px-12 md:py-20 lg:px-16">
-          <div className="relative z-10 max-w-xl">
-            <p className="kicker text-lime">The project map</p>
-            <h2 id="map-cta" className="mt-3 font-display text-display-lg font-semibold">
+        <div className="on-dark relative grid grid-cols-1 items-center gap-10 overflow-hidden rounded-[2rem] canopy-backdrop px-6 py-14 text-white sm:px-12 md:py-16 lg:grid-cols-2 lg:gap-12 lg:px-16">
+          <div className="relative z-10">
+            <p className="eyebrow text-lime">The project map</p>
+            <h2 id="map-cta" className="mt-5 font-display text-display-lg font-semibold">
               See every project in its place.
             </h2>
-            <p className="mt-5 text-lede text-mint">
-              Zoom across Ethiopia, filter by category, status and region, and open any project
-              straight from the map.
+            <p className="mt-5 max-w-lg text-lede text-mint">
+              Zoom across Ethiopia&rsquo;s regions, filter by category, status and region, and open
+              any project straight from the map.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-6">
               <Link
@@ -257,9 +289,29 @@ export default async function HomePage() {
                 Open the map
               </Link>
               <ArrowLink href="/about" tone="dark">
-                Our mission
+                About E-GOX
               </ArrowLink>
             </div>
+          </div>
+          <div aria-hidden="true" className="relative mx-auto w-full max-w-[34rem]">
+            <AtlasSvg tone="dark" />
+            {projects.map((project) => {
+              const { left, top } = atlasPercent(project);
+              const color = PROJECT_STATUS_COLOR[project.status].dark;
+              return (
+                <span
+                  key={project.slug}
+                  className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-canopy-950/60"
+                  style={{
+                    left: `${left}%`,
+                    top: `${top}%`,
+                    ...(project.status === "planned"
+                      ? { boxShadow: `inset 0 0 0 2px ${color}` }
+                      : { backgroundColor: color }),
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
       </section>

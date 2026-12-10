@@ -4,8 +4,8 @@ import type {
   MonitoringEvent,
   ProjectTree,
   Tree,
+  TreeListItem,
   TreeProfile,
-  TreeWithProject,
 } from "@/domain/records";
 import type { Database } from "@/server/db/connection";
 import { monitoringEvents, projects, trees } from "@/server/db/schema";
@@ -32,14 +32,26 @@ const projectSummaryColumns = {
   status: projects.status,
 };
 
-/** All trees with a summary of their project, newest planting first. */
-export async function listTrees(db: Database): Promise<TreeWithProject[]> {
+/** All trees with a summary of their project and of their monitoring, by public ID. */
+export async function listTrees(db: Database): Promise<TreeListItem[]> {
   const rows = await db
-    .select({ tree: trees, project: projectSummaryColumns })
+    .select({
+      tree: trees,
+      project: projectSummaryColumns,
+      visitCount: count(monitoringEvents.id),
+      lastObservedOn: max(monitoringEvents.observedOn),
+    })
     .from(trees)
     .leftJoin(projects, eq(trees.projectId, projects.id))
+    .leftJoin(monitoringEvents, eq(monitoringEvents.treeId, trees.id))
+    .groupBy(trees.id)
     .orderBy(asc(trees.publicId));
-  return rows.map(({ tree, project }) => ({ ...toTree(tree), project }));
+  return rows.map(({ tree, project, visitCount, lastObservedOn }) => ({
+    ...toTree(tree),
+    project: project?.slug ? project : null,
+    visitCount,
+    lastObservedOn,
+  }));
 }
 
 /** A project's trees in planting order, with how often and how recently each was visited. */

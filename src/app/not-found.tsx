@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <section className="page-container grid flex-1 grid-cols-1 items-center gap-12 py-20 md:py-28 lg:grid-cols-12">
       <div className="lg:col-span-6">
-        <p className="kicker text-lime-ink">404 · Page not found</p>
+        <p className="eyebrow text-lime-ink">404 · Page not found</p>
         <h1 className="mt-4 font-display text-display-xl font-semibold text-ink">
           This page is off the map.
         </h1>

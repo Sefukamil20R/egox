@@ -1,21 +1,18 @@
 import { SearchX } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { DirectoryResults } from "@/components/projects/directory-results";
-import { type FilterFacets, ProjectFilters } from "@/components/projects/project-filters";
-import { ETHIOPIA_REGIONS } from "@/config/ethiopia";
+import { ProjectFilters } from "@/components/projects/project-filters";
 import { parseDirectoryView, withDirectoryView } from "@/domain/directory-view";
-import { PROJECT_CATEGORIES, PROJECT_STATUSES } from "@/domain/project";
+import { PROJECT_CATEGORIES } from "@/domain/project";
 import {
   hasActiveFilters,
   parseProjectFilters,
-  type ProjectFilters as Filters,
   projectFiltersToQueryString,
 } from "@/domain/project-filters";
-import type { ProjectSummary } from "@/domain/records";
-import { getDb } from "@/server/db";
+import { loadDirectory } from "@/server/directory";
 import { getServerEnv } from "@/server/env";
-import { listProjects } from "@/server/repositories/projects";
 
 export const metadata: Metadata = {
   title: "Projects",
@@ -23,46 +20,15 @@ export const metadata: Metadata = {
     "Search environmental initiatives across Ethiopia by name and place, filter them by category, status and region, and see them on the map.",
 };
 
-function without(filters: Filters, key: keyof Filters): Filters {
-  const { [key]: _removed, ...rest } = filters;
-  return rest;
-}
-
-function tally<K extends string>(
-  keys: readonly K[],
-  projects: ProjectSummary[],
-  pick: (p: ProjectSummary) => K,
-) {
-  const counts = Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>;
-  for (const project of projects) counts[pick(project)] += 1;
-  return counts;
-}
-
 export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   const params = await searchParams;
   const filters = parseProjectFilters(params);
   const view = parseDirectoryView(params.view);
-  const db = await getDb();
-
-  // Each facet counts the projects that would match if only that facet changed.
-  const [results, all, byCategory, byStatus, byRegion] = await Promise.all([
-    listProjects(db, filters),
-    listProjects(db),
-    listProjects(db, without(filters, "category")),
-    listProjects(db, without(filters, "status")),
-    listProjects(db, without(filters, "region")),
-  ]);
-
-  const regionCounts = tally(ETHIOPIA_REGIONS, byRegion, (p) => p.region);
-  const facets: FilterFacets = {
-    category: tally(PROJECT_CATEGORIES, byCategory, (p) => p.category),
-    status: tally(PROJECT_STATUSES, byStatus, (p) => p.status),
-    region: ETHIOPIA_REGIONS.filter(
-      (region) => regionCounts[region] > 0 || region === filters.region,
-    ).map((region) => [region, regionCounts[region]]),
-  };
-
   const filterQuery = projectFiltersToQueryString(filters);
+  // The map layout is its own page; old links keep working.
+  if (view === "map") redirect(`/map${filterQuery}` as Route);
+
+  const { results, all, facets } = await loadDirectory(filters);
   const filtered = hasActiveFilters(filters);
   const regionTotal = new Set(all.map((project) => project.region)).size;
 

@@ -2,21 +2,15 @@
 
 import { Map as MapIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/brand/logo";
 import { MAP_VIEW_HREF } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { MobileNav } from "./mobile-nav";
 import { DesktopNav } from "./nav-links";
 
-/** Pages that open with an immersive canopy band get a dark header to match. */
-function hasDarkHeader(pathname: string) {
-  return pathname === "/" || pathname === "/about" || /^\/projects\/[^/]+$/.test(pathname);
-}
-
 export function SiteHeader() {
-  const pathname = usePathname();
-  const tone = hasDarkHeader(pathname) ? "dark" : "light";
+  // One solid canopy-green header on every page, matching the hero bands.
+  const tone = "dark" as const;
 
   return (
     <>
@@ -28,12 +22,7 @@ export function SiteHeader() {
       </a>
       <header
         data-tone={tone}
-        className={cn(
-          "sticky top-0 z-40 backdrop-blur-xl transition-colors duration-300",
-          tone === "dark"
-            ? "on-dark border-b border-white/[0.06] bg-canopy-950/85"
-            : "border-b border-line bg-white/85",
-        )}
+        className={cn("on-dark sticky top-0 z-40 border-b border-white/[0.06] bg-canopy-950")}
       >
         <div className="relative page-container flex h-[4.5rem] items-center justify-between gap-6">
           <Link href="/" className="rounded-lg" aria-label="E-GOX home">

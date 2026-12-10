@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Section opening: kicker, display title and an optional lede beside it. */
+/**
+ * Section opening: a labelled eyebrow, then the display title with an optional
+ * lede beside it. Title and lede share a top line, so the lede never starts
+ * above the title however long either runs.
+ */
 export function SectionHeading({
   id,
   kicker,
@@ -21,30 +25,27 @@ export function SectionHeading({
 }) {
   const dark = tone === "dark";
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-16",
-        className,
-      )}
-    >
-      <div className="max-w-3xl">
-        <p className={cn("kicker", dark ? "text-lime" : "text-lime-ink")}>{kicker}</p>
+    <div className={className}>
+      <p className={cn("eyebrow", dark ? "text-lime" : "text-lime-ink")}>{kicker}</p>
+      <div className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-12">
         <h2
           id={id}
           className={cn(
-            "mt-3 font-display text-display-lg font-semibold",
+            "font-display text-display-lg font-semibold lg:col-span-7",
             dark ? "text-white" : "text-ink",
           )}
         >
           {title}
         </h2>
+        {(lede || action) && (
+          <div className="max-w-xl lg:col-span-5 lg:pt-2.5">
+            {lede && (
+              <p className={cn("text-lede", dark ? "text-mint" : "text-ink-soft")}>{lede}</p>
+            )}
+            {action && <div className={cn(lede && "mt-5")}>{action}</div>}
+          </div>
+        )}
       </div>
-      {(lede || action) && (
-        <div className="max-w-md lg:pb-2">
-          {lede && <p className={cn("text-lede", dark ? "text-mint" : "text-ink-soft")}>{lede}</p>}
-          {action && <div className={cn(lede && "mt-5")}>{action}</div>}
-        </div>
-      )}
     </div>
   );
 }

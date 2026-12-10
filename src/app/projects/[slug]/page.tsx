@@ -11,7 +11,7 @@ import { ArrowLink } from "@/components/ui/arrow-link";
 import { Coordinates } from "@/components/ui/provenance";
 import { ProjectStatusBadge } from "@/components/ui/status-badge";
 import { formatCalendarDate, todayCalendarDate } from "@/domain/calendar-date";
-import { withDirectoryView } from "@/domain/directory-view";
+import { directoryHref } from "@/domain/directory-view";
 import { PROJECT_SLUG_PATTERN } from "@/domain/identifiers";
 import { PROJECT_CATEGORY_INFO, PROJECT_STATUS_INFO, type ProjectStatus } from "@/domain/project";
 import { emptyTreeRegisterMessage, projectTimeline } from "@/domain/project-copy";
@@ -116,6 +116,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
                 location={project}
                 status={project.status}
                 zoom={2.2}
+                labelSize={0.6}
                 className="aspect-[4/3]"
               />
             </div>
@@ -142,8 +143,8 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
       <div className="page-container grid grid-cols-1 gap-14 py-14 md:py-20 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 space-y-16 lg:col-span-8">
           <section aria-labelledby="about-project">
-            <p className="kicker text-lime-ink">Overview</p>
-            <h2 id="about-project" className="mt-2 font-display text-display-md font-semibold">
+            <p className="eyebrow text-lime-ink">Overview</p>
+            <h2 id="about-project" className="mt-4 font-display text-display-md font-semibold">
               About this project
             </h2>
             <div className="mt-5 max-w-prose space-y-4 text-[1.0625rem] leading-relaxed text-ink-soft">
@@ -154,8 +155,8 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </section>
 
           <section aria-labelledby="status-heading">
-            <p className="kicker text-lime-ink">Progress</p>
-            <h2 id="status-heading" className="mt-2 font-display text-display-md font-semibold">
+            <p className="eyebrow text-lime-ink">Progress</p>
+            <h2 id="status-heading" className="mt-4 font-display text-display-md font-semibold">
               Status
             </h2>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-cloud p-4">
@@ -198,8 +199,8 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </section>
 
           <section aria-labelledby="trees-heading">
-            <p className="kicker text-lime-ink">Tree register</p>
-            <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <p className="eyebrow text-lime-ink">Tree register</p>
+            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id="trees-heading" className="font-display text-display-md font-semibold">
                 Trees in this project
               </h2>
@@ -246,7 +247,10 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             </div>
             <Link
               href={
-                `/projects${withDirectoryView(projectFiltersToQueryString({ region: project.region }), "map")}` as Route
+                directoryHref(
+                  projectFiltersToQueryString({ region: project.region }),
+                  "map",
+                ) as Route
               }
               className="group flex items-center justify-between gap-3 rounded-card bg-canopy-900 px-6 py-5 text-white transition-colors hover:bg-canopy-800"
             >
@@ -268,10 +272,10 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           <div className="page-container py-16 md:py-24">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="kicker text-lime-ink">Keep exploring</p>
+                <p className="eyebrow text-lime-ink">Keep exploring</p>
                 <h2
                   id="related-heading"
-                  className="mt-2 font-display text-display-md font-semibold"
+                  className="mt-4 font-display text-display-md font-semibold"
                 >
                   Related projects
                 </h2>

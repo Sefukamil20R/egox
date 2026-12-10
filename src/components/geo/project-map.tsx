@@ -35,8 +35,8 @@ const CARD_CLEARANCE = 230;
 const STICKY_CHROME_HEIGHT = 140;
 
 const MAX_BOUNDS: [[number, number], [number, number]] = [
-  [26, -1],
-  [55, 19],
+  [22, -6],
+  [59, 23],
 ];
 const ETHIOPIA_FIT: [[number, number], [number, number]] = [
   [33, 3.4],
@@ -74,6 +74,8 @@ type Props = {
   styleUrl: string;
   /** Pixels covered on the left by a floating panel (wide screens only). */
   insetLeft?: number;
+  /** Frame the whole country rather than the projects (nothing is filtered). */
+  frameCountry?: boolean;
   className?: string;
 };
 
@@ -313,6 +315,7 @@ export function ProjectMap({
   focusRegion = null,
   styleUrl,
   insetLeft = 0,
+  frameCountry = false,
   className,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -349,8 +352,8 @@ export function ProjectMap({
         bounds: ETHIOPIA_FIT,
         fitBoundsOptions: { padding: 32 },
         maxBounds: MAX_BOUNDS,
-        minZoom: 3.5,
-        maxZoom: 13,
+        minZoom: 3,
+        maxZoom: 16,
         attributionControl: { compact: true },
         dragRotate: false,
         pitchWithRotate: false,
@@ -416,6 +419,13 @@ export function ProjectMap({
     if (!ready || !map) return;
     (map.getSource("egox-projects") as GeoJSONSource | undefined)?.setData(toFeatures(projects));
     if (projects.length === 0) return;
+    if (frameCountry) {
+      map.fitBounds(ETHIOPIA_FIT, {
+        padding: framePadding(map, insetLeft),
+        duration: reduceMotion ? 0 : 900,
+      });
+      return;
+    }
     const lngs = projects.map((project) => project.longitude);
     const lats = projects.map((project) => project.latitude);
     const pad = projects.length === 1 ? 1.2 : 0.4;
@@ -427,7 +437,7 @@ export function ProjectMap({
       { padding: framePadding(map, insetLeft), maxZoom: 7.5, duration: reduceMotion ? 0 : 900 },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, resultsKey]);
+  }, [ready, resultsKey, frameCountry]);
 
   const selected = projects.find((project) => project.slug === selectedSlug) ?? null;
   const highlightRegion = selected?.region ?? focusRegion;

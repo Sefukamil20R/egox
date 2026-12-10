@@ -7,7 +7,11 @@ const PUBLIC_PAGES = [
   "/projects?category=agroforestry&status=in_progress",
   "/projects?q=no-such-place",
   "/projects?view=list",
-  "/projects?view=map",
+  "/map",
+  "/map?region=Sidama",
+  "/trees",
+  "/trees?status=needs_attention",
+  "/trees/EGX-T-W4NZ2A",
   "/projects/entoto-ridge-native-canopy",
   "/projects/lake-tana-shoreline-buffer",
   "/about",
@@ -147,19 +151,18 @@ test.describe("navigation", () => {
 });
 
 test.describe("footer", () => {
-  test("carries the copyright line and links to credits, not raw data sources", async ({
-    page,
-  }) => {
+  test("carries the copyright line and links each destination once", async ({ page }) => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
     await expect(footer).toContainText(`© ${new Date().getFullYear()} E-GOX. All rights reserved.`);
-    await footer.getByRole("link", { name: "Maps and credits" }).click();
-    await expect(page).toHaveURL(/\/about#credits$/);
-    await expect(page.getByRole("heading", { name: "Maps and credits" })).toBeVisible();
     const hrefs = await footer
       .getByRole("link")
       .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
     expect(hrefs.filter((href) => /^https?:/.test(href))).toEqual([]);
+    const pages = hrefs.map((href) => href.split("#")[0]);
+    expect(new Set(pages).size).toBe(pages.length);
+    await footer.getByRole("link", { name: "Trees" }).click();
+    await expect(page).toHaveURL(/\/trees$/);
   });
 });
 

@@ -1,8 +1,26 @@
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarCheck,
+  ClipboardCheck,
+  Fingerprint,
+  FolderOpen,
+  History,
+  Layers,
+  LocateFixed,
+  Map as MapIcon,
+  MapPin,
+  Quote,
+  Sprout,
+  TreePine,
+  Type,
+  Waves,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SectionHeading } from "@/components/layout/section-heading";
 import { Button } from "@/components/ui/button";
-import { ProjectStatusBadge } from "@/components/ui/status-badge";
+import { PROJECT_STATUS_COLOR, ProjectStatusBadge } from "@/components/ui/status-badge";
+import { MAP_VIEW_HREF } from "@/config/navigation";
 import { PROJECT_STATUS_INFO, PROJECT_STATUSES } from "@/domain/project";
 
 export const metadata: Metadata = {
@@ -11,29 +29,43 @@ export const metadata: Metadata = {
     "The mission of E-GOX, how its records connect and are kept, and the sources behind its maps.",
 };
 
-const sections = [
-  { id: "mission", title: "Mission" },
-  { id: "how-records-connect", title: "How records connect" },
-  { id: "how-records-are-kept", title: "How records are kept" },
-  { id: "project-status", title: "Project status" },
-  { id: "credits", title: "Maps and credits" },
+const commitments = [
+  {
+    icon: FolderOpen,
+    title: "A public record for every initiative",
+    detail: "Category, stage, region and site, in one place.",
+  },
+  {
+    icon: Fingerprint,
+    title: "An identity for every tree",
+    detail: "A permanent ID and a QR tag that opens its profile.",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Every visit kept in order",
+    detail: "Setbacks and losses included, never rewritten.",
+  },
 ] as const;
 
 const recordChain = [
   {
     term: "Project",
+    icon: FolderOpen,
     detail: "An initiative with a category, a status, a region and a site.",
   },
   {
     term: "Site",
+    icon: MapPin,
     detail: "Where the work happens, given as a locality and coordinates.",
   },
   {
     term: "Tree",
+    icon: TreePine,
     detail: "An individual planting with a permanent public identifier such as EGX-T-W4NZ2A.",
   },
   {
     term: "Monitoring visit",
+    icon: ClipboardCheck,
     detail: "A dated observation of a tree's condition, kept in order and never overwritten.",
   },
 ] as const;
@@ -41,21 +73,25 @@ const recordChain = [
 const practices = [
   {
     term: "Species and seasons",
+    icon: Sprout,
     detail:
       "Trees are native or long established where they grow, and planting follows the main (kiremt) or southern (belg) rains.",
   },
   {
     term: "Locations",
+    icon: LocateFixed,
     detail:
       "Each site is recorded as a locality and coordinates, and is shown within Ethiopia's current regional boundaries.",
   },
   {
     term: "Monitoring",
+    icon: CalendarCheck,
     detail:
       "Every visit is dated and kept in order, including losses and setbacks, so a tree's history is never rewritten.",
   },
   {
     term: "Status changes",
+    icon: History,
     detail: "Each change of a project's status is dated and kept in its history.",
   },
 ] as const;
@@ -63,6 +99,7 @@ const practices = [
 const credits = [
   {
     term: "Map data",
+    icon: MapIcon,
     detail: (
       <>
         Regional boundaries and the interactive base map are built from{" "}
@@ -78,167 +115,277 @@ const credits = [
   },
   {
     term: "Map tiles",
+    icon: Layers,
     detail: "Vector tiles served by OpenFreeMap, using the OpenMapTiles schema.",
   },
   {
     term: "Rivers and lakes",
+    icon: Waves,
     detail: "Natural Earth (public domain), used for the overview maps.",
   },
   {
     term: "Typefaces",
+    icon: Type,
     detail: "Bricolage Grotesque, Geist and Geist Mono, under the SIL Open Font Licence.",
   },
 ] as const;
 
-function SectionTitle({ id, kicker, children }: { id: string; kicker: string; children: string }) {
-  return (
-    <>
-      <p className="kicker text-lime-ink">{kicker}</p>
-      <h2 id={id} className="mt-2 font-display text-display-md font-semibold text-ink">
-        {children}
-      </h2>
-    </>
-  );
-}
-
 export default function AboutPage() {
   return (
     <>
-      <header className="on-dark canopy-backdrop text-white">
-        <div className="page-container pt-16 pb-16 md:pt-24 md:pb-24">
-          <p className="kicker text-lime">About E-GOX</p>
-          <h1 className="mt-5 max-w-4xl animate-rise font-display text-display-xl font-semibold">
-            Environmental action, recorded so it can be followed.
+      <header className="on-dark relative overflow-hidden canopy-backdrop text-white">
+        <div className="page-container flex flex-col items-center pt-16 pb-20 text-center md:pt-24 md:pb-28">
+          <p className="eyebrow text-lime">About E-GOX</p>
+          <h1 className="mt-6 animate-rise font-display text-display-lg font-semibold text-balance md:text-display-xl">
+            <span className="block">Environmental action,</span>
+            <span className="block text-lime">recorded so it can be followed.</span>
           </h1>
           <p className="mt-7 max-w-2xl text-lede text-mint">
-            E-GOX, the Ethiopia Green Opportunity Exchange, brings environmental initiatives across
-            Ethiopia into one connected set of records: what is being done, where, and how it
-            develops over time.
+            E-GOX, the Ethiopia Green Opportunity Exchange, brings initiatives across Ethiopia into
+            one connected set of records: what is being done, where, and how it develops over time.
           </p>
-        </div>
-      </header>
-
-      <div className="page-container grid grid-cols-1 gap-12 py-16 md:py-24 lg:grid-cols-12 lg:gap-8">
-        <nav aria-label="On this page" className="hidden lg:col-span-3 lg:block">
-          <div className="sticky top-28">
-            <p className="kicker text-ink-muted">On this page</p>
-            <ol className="mt-4 space-y-1">
-              {sections.map((section) => (
-                <li key={section.id}>
+          <nav aria-label="On this page" className="mt-10">
+            <ul className="flex flex-wrap justify-center gap-2">
+              {[
+                ["#mission", "Mission"],
+                ["#how-records-connect", "How records connect"],
+                ["#how-records-are-kept", "Method"],
+                ["#project-status", "Status"],
+                ["#credits", "Credits"],
+              ].map(([href, label]) => (
+                <li key={href}>
                   <a
-                    href={`#${section.id}`}
-                    className="block rounded-full px-3 py-1.5 text-[0.9375rem] text-ink-soft transition-colors hover:bg-cloud hover:text-ink"
+                    href={href}
+                    className="inline-flex h-9 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm font-medium text-mint transition-colors hover:border-white/30 hover:text-white"
                   >
-                    {section.title}
+                    {label}
                   </a>
                 </li>
               ))}
-            </ol>
-          </div>
-        </nav>
+            </ul>
+          </nav>
+        </div>
+      </header>
 
-        <div className="max-w-2xl space-y-20 lg:col-span-8 lg:col-start-5">
-          <section aria-labelledby="mission" className="scroll-mt-28">
-            <SectionTitle id="mission" kicker="Why E-GOX">
-              Mission
-            </SectionTitle>
-            <div className="mt-6 space-y-4 text-[1.0625rem] leading-relaxed text-ink-soft">
-              <p>
-                Environmental work is often hard to see from the outside. A planting day is
-                announced, and then the trail goes quiet: which trees survived, where the work
-                happened and what changed are rarely easy to find.
-              </p>
-              <p>
-                E-GOX makes that trail visible. Each initiative has a public record, each tree has
-                its own identity, and every monitoring visit is kept in date order, including
-                setbacks and losses. The aim is a record people can understand and follow.
+      {/* Mission: a statement card beside three commitments. */}
+      <section aria-labelledby="mission" className="scroll-mt-28 py-20 md:py-28">
+        <div className="page-container">
+          <p className="eyebrow text-lime-ink">Our mission</p>
+          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="on-dark relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-canopy-900 p-8 text-white md:p-10 lg:col-span-7">
+              <Quote aria-hidden="true" className="size-10 text-lime" />
+              <h2
+                id="mission"
+                className="mt-10 font-display text-display-md leading-tight font-semibold"
+              >
+                A planting day is announced, then the trail goes quiet. We keep it going.
+              </h2>
+              <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-mint">
+                Which trees survived, where the work happened and what changed should be easy to
+                find. E-GOX makes that trail visible, for anyone, on any phone.
               </p>
             </div>
-          </section>
-
-          <section aria-labelledby="how-records-connect" className="scroll-mt-28">
-            <SectionTitle id="how-records-connect" kicker="One source of truth">
-              How records connect
-            </SectionTitle>
-            <p className="mt-6 text-[1.0625rem] text-ink-soft">
-              Every page reads from one set of records, so a change made in one place appears
-              everywhere it is shown: in the directory, on the map and on each profile.
-            </p>
-            <ol className="mt-8 grid gap-3 sm:grid-cols-2">
-              {recordChain.map((item, index) => (
-                <li key={item.term} className="rounded-2xl bg-cloud p-5">
-                  <span className="font-mono text-xs text-ink-muted">0{index + 1}</span>
-                  <p className="mt-2 font-semibold text-ink">{item.term}</p>
-                  <p className="mt-1 text-[0.9375rem] text-ink-soft">{item.detail}</p>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1">
+              {commitments.map(({ icon: Icon, title, detail }) => (
+                <li
+                  key={title}
+                  className="flex gap-4 rounded-[1.5rem] border border-line bg-white p-6 shadow-soft sm:flex-col lg:flex-row"
+                >
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-lime/25 text-canopy-700">
+                    <Icon aria-hidden="true" className="size-5" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-ink">{title}</p>
+                    <p className="mt-1 text-[0.9375rem] text-ink-soft">{detail}</p>
+                  </div>
                 </li>
               ))}
-            </ol>
-          </section>
+            </ul>
+          </div>
+        </div>
+      </section>
 
-          <section aria-labelledby="how-records-are-kept" className="scroll-mt-28">
-            <SectionTitle id="how-records-are-kept" kicker="Method">
-              How records are kept
-            </SectionTitle>
-            <dl className="mt-8 divide-y divide-line border-y border-line">
-              {practices.map(({ term, detail }) => (
-                <div key={term} className="grid gap-1 py-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
-                  <dt className="font-semibold text-ink">{term}</dt>
-                  <dd className="text-[0.9375rem] text-ink-soft">{detail}</dd>
+      {/* How records connect: a chain of four linked cards. */}
+      <section
+        aria-labelledby="how-records-connect"
+        className="scroll-mt-28 bg-cloud py-20 md:py-28"
+      >
+        <div className="page-container">
+          <SectionHeading
+            id="how-records-connect"
+            kicker="One source of truth"
+            title="How records connect."
+            lede="Every page reads from one set of records, so a change made in one place appears everywhere it is shown: in the directory, on the map and on each profile."
+          />
+          <ol className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-16 lg:grid-cols-4">
+            {recordChain.map(({ term, detail, icon: Icon }, index) => (
+              <li
+                key={term}
+                className="group relative flex flex-col rounded-[1.5rem] bg-white p-6 shadow-soft transition-transform duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex size-11 items-center justify-center rounded-2xl bg-canopy-900 text-lime">
+                    <Icon aria-hidden="true" className="size-5" />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="font-display text-3xl font-semibold text-ink-muted"
+                  >
+                    0{index + 1}
+                  </span>
                 </div>
-              ))}
-            </dl>
-          </section>
+                <p className="mt-8 font-display text-xl font-semibold text-ink">{term}</p>
+                <p className="mt-2 text-[0.9375rem] text-ink-soft">{detail}</p>
+                {index < recordChain.length - 1 && (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="absolute top-1/2 -right-3.5 z-10 hidden size-7 -translate-y-1/2 rounded-full bg-lime p-1.5 text-canopy-950 lg:block"
+                  />
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-          <section aria-labelledby="project-status" className="scroll-mt-28">
-            <SectionTitle id="project-status" kicker="Reading a record">
-              Project status
-            </SectionTitle>
-            <p className="mt-6 text-[1.0625rem] text-ink-soft">
-              A status describes where an initiative stands. Changes are dated and kept in the
-              project&rsquo;s history.
-            </p>
-            <dl className="mt-8 grid gap-3 sm:grid-cols-2">
-              {PROJECT_STATUSES.map((status) => (
-                <div key={status} className="rounded-2xl border border-line p-5">
-                  <dt>
-                    <ProjectStatusBadge status={status} />
-                  </dt>
-                  <dd className="mt-3 text-[0.9375rem] text-ink-soft">
-                    {PROJECT_STATUS_INFO[status].description}
-                  </dd>
+      {/* Method: four practice cards in a bento grid. */}
+      <section aria-labelledby="how-records-are-kept" className="scroll-mt-28 py-20 md:py-28">
+        <div className="page-container">
+          <SectionHeading
+            id="how-records-are-kept"
+            kicker="Method"
+            title="How records are kept."
+            lede="Four practices keep every record readable and honest about what happened on the ground."
+          />
+          <ul className="mt-12 grid grid-cols-1 gap-4 md:mt-16 md:grid-cols-2">
+            {practices.map(({ term, detail, icon: Icon }, index) => (
+              <li
+                key={term}
+                className={
+                  index === 0 || index === 3
+                    ? "on-dark flex gap-5 rounded-[1.5rem] bg-canopy-900 p-7 text-white"
+                    : "flex gap-5 rounded-[1.5rem] border border-line bg-white p-7 shadow-soft"
+                }
+              >
+                <span
+                  className={
+                    index === 0 || index === 3
+                      ? "flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lime"
+                      : "flex size-12 shrink-0 items-center justify-center rounded-2xl bg-lime/25 text-canopy-700"
+                  }
+                >
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <h3
+                    className={
+                      index === 0 || index === 3
+                        ? "font-display text-xl font-semibold text-white"
+                        : "font-display text-xl font-semibold text-ink"
+                    }
+                  >
+                    {term}
+                  </h3>
+                  <p
+                    className={
+                      index === 0 || index === 3
+                        ? "mt-2 text-[0.9375rem] text-mint"
+                        : "mt-2 text-[0.9375rem] text-ink-soft"
+                    }
+                  >
+                    {detail}
+                  </p>
                 </div>
-              ))}
-            </dl>
-          </section>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-          <section aria-labelledby="credits" className="scroll-mt-28">
-            <SectionTitle id="credits" kicker="Attribution">
-              Maps and credits
-            </SectionTitle>
-            <dl className="mt-8 divide-y divide-line border-y border-line">
-              {credits.map(({ term, detail }) => (
-                <div key={term} className="grid gap-1 py-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
-                  <dt className="font-semibold text-ink">{term}</dt>
-                  <dd className="text-[0.9375rem] text-ink-soft">{detail}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+      {/* Status: one card per stage, coloured by its status. */}
+      <section aria-labelledby="project-status" className="scroll-mt-28 bg-cloud py-20 md:py-28">
+        <div className="page-container">
+          <SectionHeading
+            id="project-status"
+            kicker="Reading a record"
+            title="What a project's status means."
+            lede="A status describes where an initiative stands. Each change is dated and kept in the project's history."
+          />
+          <dl className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-16 lg:grid-cols-4">
+            {PROJECT_STATUSES.map((status) => (
+              <div
+                key={status}
+                className="relative overflow-hidden rounded-[1.5rem] bg-white p-6 pt-8 shadow-soft"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-1.5"
+                  style={{ backgroundColor: PROJECT_STATUS_COLOR[status].light }}
+                />
+                <dt>
+                  <ProjectStatusBadge status={status} />
+                </dt>
+                <dd className="mt-5 text-[0.9375rem] text-ink-soft">
+                  {PROJECT_STATUS_INFO[status].description}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
-          <div className="rounded-card bg-canopy-900 p-8 text-white">
-            <p className="font-display text-2xl font-semibold tracking-tight">
-              Start with the projects.
-            </p>
-            <p className="mt-2 text-mint">Search, filter and see every initiative on the map.</p>
-            <Button asChild variant="signal" size="lg" className="mt-6">
+      {/* Credits: compact source cards. */}
+      <section aria-labelledby="credits" className="scroll-mt-28 py-20 md:py-28">
+        <div className="page-container">
+          <SectionHeading
+            id="credits"
+            kicker="Attribution"
+            title="Maps and credits."
+            lede="The maps and type on E-GOX are built from openly licensed work. These are the sources and their terms."
+          />
+          <dl className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-16 lg:grid-cols-4">
+            {credits.map(({ term, detail, icon: Icon }) => (
+              <div
+                key={term}
+                className="flex flex-col rounded-[1.5rem] border border-line bg-white p-6 transition-shadow duration-300 hover:shadow-soft"
+              >
+                <dt className="flex items-center gap-3 font-semibold text-ink">
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-cloud text-canopy-700">
+                    <Icon aria-hidden="true" className="size-4" />
+                  </span>
+                  {term}
+                </dt>
+                <dd className="mt-4 text-[0.875rem] leading-relaxed text-ink-soft">{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="about-cta" className="page-container pb-20 md:pb-28">
+        <div className="on-dark flex flex-col items-center rounded-[2rem] canopy-backdrop px-6 py-14 text-center text-white md:py-20">
+          <h2 id="about-cta" className="font-display text-display-lg font-semibold">
+            Start with the projects.
+          </h2>
+          <p className="mt-4 max-w-lg text-lede text-mint">
+            Search and filter every initiative, then see where each one sits on the map.
+          </p>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Button asChild variant="signal" size="lg">
               <Link href="/projects">
                 Browse projects
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
+            <Link
+              href={MAP_VIEW_HREF}
+              className="inline-flex h-12 items-center rounded-full border border-white/20 px-6 text-[0.9375rem] font-semibold text-white transition-colors duration-200 hover:border-white/50 hover:bg-white/[0.04]"
+            >
+              Open the map
+            </Link>
           </div>
         </div>
-      </div>
+      </section>
     </>
   );
 }

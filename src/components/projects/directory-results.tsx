@@ -13,7 +13,7 @@ import { ProjectCard } from "@/components/projects/project-card";
 import { CategoryLabel } from "@/components/ui/category-label";
 import { ProjectStatusBadge } from "@/components/ui/status-badge";
 import { formatCalendarDate } from "@/domain/calendar-date";
-import { type DirectoryView, withDirectoryView } from "@/domain/directory-view";
+import { type DirectoryView, directoryHref } from "@/domain/directory-view";
 import { treeCountLabel } from "@/domain/project-copy";
 import type { ProjectSummary } from "@/domain/records";
 import { cn } from "@/lib/utils";
@@ -71,8 +71,8 @@ export function DirectoryResults({
     }
   }
 
-  const mapHref = `/projects${withDirectoryView(filterQuery, "map")}` as Route;
-  const listHref = `/projects${withDirectoryView(filterQuery, "list")}` as Route;
+  const mapHref = directoryHref(filterQuery, "map") as Route;
+  const listHref = directoryHref(filterQuery, "list") as Route;
 
   if (projects.length === 0) return <>{emptyState}</>;
 
@@ -100,22 +100,20 @@ export function DirectoryResults({
       onHover={setHoveredSlug}
       focusRegion={focusRegion}
       styleUrl={mapStyleUrl}
-      insetLeft={view === "map" ? 384 : 0}
+      frameCountry={filterQuery === ""}
       className="h-full w-full"
     />
   );
 
+  // Map page: the list is a column beside the map, never on top of it.
   if (view === "map") {
     return (
-      <div className="relative">
-        <div className="h-[calc(100dvh-11rem)] min-h-[32rem] overflow-hidden rounded-card border border-line lg:h-[calc(100dvh-12.5rem)]">
-          {map}
-        </div>
+      <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[22rem_1fr]">
         <aside
           aria-label="Projects on the map"
-          className="absolute top-3 bottom-3 left-3 z-10 hidden w-[22rem] flex-col overflow-hidden rounded-2xl border border-line bg-white/95 shadow-float backdrop-blur lg:flex"
+          className="hidden min-h-0 flex-col border-r border-line bg-white lg:flex"
         >
-          <p className="border-b border-line px-4 py-3 text-sm text-ink-muted">
+          <p className="border-b border-line px-5 py-3 text-sm text-ink-muted">
             <strong className="font-semibold text-ink">{projects.length}</strong>{" "}
             {projects.length === 1 ? "project" : "projects"}
           </p>
@@ -138,6 +136,7 @@ export function DirectoryResults({
             ))}
           </ul>
         </aside>
+        <div className="relative min-h-0">{map}</div>
         <FloatingSwitch href={listHref} label="Show list" icon="list" />
       </div>
     );
@@ -213,6 +212,7 @@ function ProjectRow({
         location={project}
         status={project.status}
         zoom={3.6}
+        caption={project.locality}
         className="aspect-[16/10] rounded-2xl sm:aspect-auto sm:h-full sm:min-h-32"
       />
       <div className="flex min-w-0 flex-col py-1">

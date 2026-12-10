@@ -25,13 +25,14 @@ test.describe("home page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lake Tana Shoreline Buffer");
   });
 
-  test("category chips narrow the hero map", async ({ page }) => {
+  test("the tree section shows a scannable tag for its tree", async ({ page }) => {
     await page.goto("/");
-    const chips = page.getByRole("group", { name: "Show projects by category" });
-    await chips.getByRole("button", { name: /Agroforestry/ }).click();
+    const section = page.getByRole("region", { name: "Every tree carries its own story." });
     await expect(
-      page.getByRole("list", { name: "Projects on the map" }).getByRole("button"),
-    ).toHaveCount(3);
+      section.getByRole("img", { name: "QR code that opens the profile of tree EGX-T-W4NZ2A" }),
+    ).toBeVisible();
+    await section.getByRole("link", { name: /Open this tree.s profile/ }).click();
+    await expect(page).toHaveURL(/\/trees\/EGX-T-W4NZ2A$/);
   });
 
   test("the tree record excerpt comes from the database", async ({ page }) => {
@@ -135,7 +136,7 @@ test.describe("project directory", () => {
     await expect(page.getByRole("region", { name: "Map of projects" })).toHaveCount(0);
 
     await layout.getByRole("button", { name: "Map", exact: true }).click();
-    await expect(page).toHaveURL(/view=map/);
+    await expect(page).toHaveURL(/\/map\?category=agroforestry$/);
     await expect(page.getByRole("region", { name: "Map of projects" })).toBeVisible();
     await expect(
       page.getByRole("complementary", { name: "Projects on the map" }).getByRole("listitem"),
@@ -158,10 +159,26 @@ test.describe("project directory", () => {
     test.skip(!isMobile, "The floating switch is for phones");
     await page.goto("/projects");
     await page.getByRole("link", { name: "Show map" }).click();
-    await expect(page).toHaveURL(/view=map/);
+    await expect(page).toHaveURL(/\/map$/);
     await expect(page.getByRole("region", { name: "Map of projects" })).toBeVisible();
     await page.getByRole("link", { name: "Show list" }).click();
-    await expect(page).not.toHaveURL(/view=map/);
+    await expect(page).toHaveURL(/\/projects\?view=list$/);
+  });
+});
+
+test.describe("project map page", () => {
+  test("the list sits beside the map and old map links redirect here", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "The side list is shown on wide screens");
+    await page.goto("/projects?view=map&status=planned");
+    await expect(page).toHaveURL(/\/map\?status=planned$/);
+    const list = page.getByRole("complementary", { name: "Projects on the map" });
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    const map = page.getByRole("region", { name: "Map of projects" });
+    const [listBox, mapBox] = await Promise.all([list.boundingBox(), map.boundingBox()]);
+    expect(listBox && mapBox && listBox.x + listBox.width <= mapBox.x + 1).toBe(true);
   });
 });
 
@@ -192,7 +209,7 @@ test.describe("project record", () => {
   test("the project links to its place on the project map", async ({ page }) => {
     await page.goto("/projects/konso-terrace-moringa-belt");
     await page.getByRole("link", { name: /See it on the project map/ }).click();
-    await expect(page).toHaveURL(/\/projects\?.*view=map/);
+    await expect(page).toHaveURL(/\/map\?region=South\+Ethiopia$/);
     await expect(page.getByRole("region", { name: "Map of projects" })).toBeVisible();
   });
 

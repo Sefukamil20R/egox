@@ -36,6 +36,7 @@ export function ProjectCard({
         <ProjectLocator
           location={project}
           status={project.status}
+          caption={project.locality}
           className="aspect-[16/10] transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
         />
         <div className="absolute top-3.5 left-3.5">
