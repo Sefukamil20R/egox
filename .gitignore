@@ -15,10 +15,8 @@ next-env.d.ts
 /blob-report/
 /playwright/.cache/
 
-# local database (sample data is re-created by the seed script)
-/data/*.db
-/data/*.db-*
-/data/.test/
+# local databases (sample data is re-created by the seed script)
+/data/
 
 # env files: only the placeholder example is committed
 .env*
@@ -29,4 +27,16 @@ next-env.d.ts
 Thumbs.db
 *.pem
 npm-debug.log*
+*.log
 .vercel
+
+# local tooling and captures
+.claude/
+/screenshots/
+
+# internal planning and reference material: kept locally, not published
+/CLAUDE.md
+/docs/PRODUCT_BLUEPRINT.md
+/docs/IMPLEMENTATION_PLAN.md
+/docs/reference/
+*.pdf

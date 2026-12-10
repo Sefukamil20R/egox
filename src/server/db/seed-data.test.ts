@@ -1,5 +1,5 @@
 /**
- * Coherence rules for the illustrative dataset (IMPLEMENTATION_PLAN.md §7.4).
+ * Coherence rules for the illustrative dataset.
  * These keep the sample story believable and internally consistent.
  */
 import { describe, expect, it } from "vitest";

@@ -8,7 +8,7 @@
  * and planting dates follow the main (kiremt, June–September) or, in the
  * south, the belg (February–May) rains.
  *
- * The data tells one connected story (see docs/IMPLEMENTATION_PLAN.md §7).
+ * The data tells one connected story.
  * Its coherence rules are enforced by seed-data.test.ts.
  */
 import type { MonitoringEventInput, ProjectInput, TreeInput } from "@/domain/schemas";

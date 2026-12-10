@@ -6,15 +6,13 @@ A web-first climate platform for discovering environmental initiatives, explorin
 
 ## Product capabilities
 
-- responsive public website;
+- responsive public website introducing E-GOX, its mission and sample initiatives;
 - AI climate assistant grounded in a clearly identified sample knowledge base, with source labels and honest unknown-answer behavior;
 - digital tree identity with scannable QR profile;
 - interactive map of illustrative environmental projects across Ethiopia;
-- management dashboard for creating/editing sample project/tree records and updating status.
+- management dashboard for creating and editing project and tree records and updating their status (in development).
 
-## Project status
-
-Phases 1–3 are complete: toolchain, design system, domain model and database, the home page and project discovery (directory with search and filters, and project records).
+Architecture, design decisions and known limitations are recorded in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Zod · Drizzle ORM + libSQL (SQLite) · Vitest · Playwright.
 
@@ -77,17 +75,8 @@ Secrets stay server-side and must never be committed.
 - Contributors are fictional. Coordinates are placed inside the stated region; `src/config/ethiopia-geo.test.ts` enforces this.
 - Monitoring events are sample history, not verified field observations.
 - Do not invent source citations, impact claims, or institutional endorsements.
-- Assistant responses should cite the curated sample knowledge base and acknowledge insufficient context.
+- Assistant answers cite their sources and say when the sources are not enough.
 
-## Development and verification
+## Verification
 
-Before each release, verify:
-- lint;
-- typecheck;
-- tests;
-- production build;
-- responsive public journeys;
-- project/map/tree consistency;
-- QR destination;
-- assistant sources and fallback/error handling;
-- admin create/edit/status persistence.
+`npm run check` runs lint, typecheck, unit and integration tests and the format check. `npm run test:e2e` builds the production app and runs the end-to-end suite on desktop and mobile viewports, with axe accessibility checks.

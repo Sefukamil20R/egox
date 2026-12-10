@@ -1,6 +1,6 @@
 # E-GOX — Architecture and decision log
 
-This document grows phase by phase. The full plan lives in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
+This document records the architecture as it grows, one decision at a time.
 
 ## Decision log
 
@@ -8,7 +8,7 @@ Each entry records the decision, the alternatives considered, the reason, and th
 
 ### D-01 · Manual Next.js setup instead of `create-next-app`
 - **Alternatives:** run `create-next-app` in the repository; scaffold elsewhere and copy files in.
-- **Reason:** `create-next-app` refuses non-empty folders containing `README.md`/`CLAUDE.md`. Writing the handful of config files by hand keeps every file intentional and keeps the existing docs untouched. The configs mirror the official Next.js 16.5.1 template (checked from the published package), with stricter TypeScript settings.
+- **Reason:** `create-next-app` refuses non-empty folders, and the repository already held its documentation. Writing the handful of config files by hand keeps every file intentional and keeps the existing docs untouched. The configs mirror the official Next.js 16.5.1 template (checked from the published package), with stricter TypeScript settings.
 - **Consequence:** no template boilerplate (sample SVGs, default page) to remove later.
 
 ### D-02 · Dependency versions pinned exactly
