@@ -1,15 +1,14 @@
-import { QrCode } from "lucide-react";
-import type { Metadata, Route } from "next";
+import { QrCode, SearchX } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ProjectLocator } from "@/components/geo/project-locator";
 import { treeHref } from "@/components/trees/links";
+import { TreeFilters } from "@/components/trees/tree-filters";
 import { TreeStatusBadge } from "@/components/ui/status-badge";
 import { formatCalendarDate } from "@/domain/calendar-date";
 import type { TreeListItem } from "@/domain/records";
-import { TREE_STATUS_INFO, TREE_STATUSES, type TreeStatus } from "@/domain/tree";
-import { cn } from "@/lib/utils";
-import { getDb } from "@/server/db";
-import { listTrees } from "@/server/repositories/trees";
+import { hasActiveTreeFilters, parseTreeFilters } from "@/domain/tree-filters";
+import { loadTreeDirectory } from "@/server/tree-directory";
 
 export const metadata: Metadata = {
   title: "Trees",
@@ -17,19 +16,10 @@ export const metadata: Metadata = {
     "Every tree with its own public ID and QR tag: species, planting date, place and its monitoring history.",
 };
 
-function parseStatus(raw: string | string[] | undefined): TreeStatus | null {
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return (TREE_STATUSES as readonly string[]).includes(value ?? "") ? (value as TreeStatus) : null;
-}
-
 export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
-  const status = parseStatus((await searchParams).status);
-  const all = await listTrees(await getDb());
-  const shown = status ? all.filter((tree) => tree.status === status) : all;
-  const species = new Set(all.map((tree) => tree.species)).size;
-  const counts = Object.fromEntries(
-    TREE_STATUSES.map((key) => [key, all.filter((tree) => tree.status === key).length]),
-  ) as Record<TreeStatus, number>;
+  const filters = parseTreeFilters(await searchParams);
+  const { results, total, speciesCount, facets } = await loadTreeDirectory(filters);
+  const filtered = hasActiveTreeFilters(filters);
 
   return (
     <>
@@ -48,33 +38,19 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
             </span>
             <p className="text-[0.9375rem] text-ink-soft">
               <strong className="font-semibold text-ink">
-                {all.length} trees · {species} species
+                {total} trees · {speciesCount} species
               </strong>
               <br />
-              Scanning a tag in the field opens the same profile as these links.
+              Have a tag in hand? Type its ID, such as EGX-T-W4NZ2A, in the search.
             </p>
           </div>
         </div>
       </header>
 
       <div className="sticky top-[4.5rem] z-30 mt-8 border-b border-line bg-white/90 backdrop-blur-xl">
-        <nav aria-label="Filter trees by status" className="page-container py-3">
-          <ul className="-mx-5 flex [scrollbar-width:none] gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
-            <FilterChip href="/trees" active={!status} count={all.length}>
-              All trees
-            </FilterChip>
-            {TREE_STATUSES.filter((key) => counts[key] > 0 || key === status).map((key) => (
-              <FilterChip
-                key={key}
-                href={`/trees?status=${key}` as Route}
-                active={status === key}
-                count={counts[key]}
-              >
-                {TREE_STATUS_INFO[key].label}
-              </FilterChip>
-            ))}
-          </ul>
-        </nav>
+        <div className="page-container py-3">
+          <TreeFilters filters={filters} facets={facets} />
+        </div>
       </div>
 
       <section aria-labelledby="trees-results" className="page-container pt-6 pb-24">
@@ -82,20 +58,20 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
           Results
         </h2>
         <p role="status" className="mb-4 text-sm text-ink-muted">
-          {status ? (
+          {filtered ? (
             <>
-              <strong className="font-semibold text-ink">{shown.length}</strong>{" "}
-              {TREE_STATUS_INFO[status].label.toLowerCase()} of {all.length} trees
+              <strong className="font-semibold text-ink">{results.length}</strong> of {total} trees
+              match
             </>
           ) : (
             <>
-              Showing all <strong className="font-semibold text-ink">{all.length}</strong> trees
+              Showing all <strong className="font-semibold text-ink">{total}</strong> trees
             </>
           )}
         </p>
-        {shown.length > 0 ? (
+        {results.length > 0 ? (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {shown.map((tree) => (
+            {results.map((tree) => (
               <li key={tree.id} className="flex">
                 <TreeCard tree={tree} />
               </li>
@@ -103,52 +79,27 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
           </ul>
         ) : (
           <div className="flex flex-col items-center rounded-card bg-cloud px-6 py-20 text-center">
-            <p className="font-display text-display-sm font-semibold text-ink">
-              No trees with this status
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-white text-ink-muted shadow-soft">
+              <SearchX aria-hidden="true" className="size-5" />
+            </span>
+            <p className="mt-5 font-display text-display-sm font-semibold text-ink">
+              No trees match
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-ink-soft">
+              Check the tree ID on the tag, try a shorter search or remove a filter. The counts in
+              each menu show how many trees an option would leave.
             </p>
             <Link
               href="/trees"
-              className="mt-6 inline-flex h-11 items-center rounded-full bg-canopy-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-canopy-700"
+              scroll={false}
+              className="mt-7 inline-flex h-11 items-center rounded-full bg-canopy-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-canopy-700"
             >
-              Show all trees
+              Clear filters
             </Link>
           </div>
         )}
       </section>
     </>
-  );
-}
-
-function FilterChip({
-  href,
-  active,
-  count,
-  children,
-}: {
-  href: Route;
-  active: boolean;
-  count: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <li className="shrink-0">
-      <Link
-        href={href}
-        scroll={false}
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-200",
-          active
-            ? "border-canopy-900 bg-canopy-900 text-white"
-            : "border-line bg-white text-ink-soft hover:border-line-strong hover:text-ink",
-        )}
-      >
-        {children}
-        <span className={cn("font-mono text-xs", active ? "text-mint" : "text-ink-muted")}>
-          {count}
-        </span>
-      </Link>
-    </li>
   );
 }
 

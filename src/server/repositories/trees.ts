@@ -1,5 +1,7 @@
 import "server-only";
-import { asc, count, eq, max } from "drizzle-orm";
+import { and, asc, type Column, count, eq, max, or, sql, type SQL } from "drizzle-orm";
+import { toLikePattern } from "@/domain/project-filters";
+import type { TreeFilters } from "@/domain/tree-filters";
 import type {
   MonitoringEvent,
   ProjectTree,
@@ -32,8 +34,31 @@ const projectSummaryColumns = {
   status: projects.status,
 };
 
-/** All trees with a summary of their project and of their monitoring, by public ID. */
-export async function listTrees(db: Database): Promise<TreeListItem[]> {
+/**
+ * Trees with a summary of their project and of their monitoring, by public ID.
+ * The text query matches ID, species, common name, place, project and planter.
+ */
+export async function listTrees(db: Database, filters: TreeFilters = {}): Promise<TreeListItem[]> {
+  const conditions: SQL[] = [];
+  if (filters.status) conditions.push(eq(trees.status, filters.status));
+  if (filters.region) conditions.push(eq(trees.region, filters.region));
+  if (filters.project) conditions.push(eq(projects.slug, filters.project));
+  if (filters.query) {
+    // SQLite LIKE is case-insensitive for ASCII; wildcards in the query are escaped.
+    const pattern = toLikePattern(filters.query);
+    const matches = (column: Column) => sql`${column} LIKE ${pattern} ESCAPE '\\'`;
+    const search = or(
+      matches(trees.publicId),
+      matches(trees.species),
+      matches(trees.commonName),
+      matches(trees.locality),
+      matches(trees.region),
+      matches(trees.contributorName),
+      matches(projects.name),
+    );
+    if (search) conditions.push(search);
+  }
+
   const rows = await db
     .select({
       tree: trees,
@@ -44,6 +69,7 @@ export async function listTrees(db: Database): Promise<TreeListItem[]> {
     .from(trees)
     .leftJoin(projects, eq(trees.projectId, projects.id))
     .leftJoin(monitoringEvents, eq(monitoringEvents.treeId, trees.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .groupBy(trees.id)
     .orderBy(asc(trees.publicId));
   return rows.map(({ tree, project, visitCount, lastObservedOn }) => ({

@@ -1,10 +1,12 @@
-import { ArrowUpRight, ChevronRight } from "lucide-react";
-import type { Metadata } from "next";
+import { ArrowRight, ArrowUpRight, ChevronRight, Download, Printer } from "lucide-react";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { ProjectLocator } from "@/components/geo/project-locator";
 import { projectHref } from "@/components/projects/links";
+import { ConditionTimeline } from "@/components/trees/condition-timeline";
+import { treeHref } from "@/components/trees/links";
 import { TreeQrTag } from "@/components/trees/tree-qr-tag";
 import { CategoryLabel } from "@/components/ui/category-label";
 import { Coordinates } from "@/components/ui/provenance";
@@ -14,16 +16,17 @@ import {
   TREE_STATUS_TONE,
   TreeStatusBadge,
 } from "@/components/ui/status-badge";
-import { formatCalendarDate } from "@/domain/calendar-date";
-import { isTreePublicId } from "@/domain/identifiers";
+import { formatCalendarDate, todayCalendarDate } from "@/domain/calendar-date";
+import { normalizeTreePublicId } from "@/domain/identifiers";
 import { TREE_STATUS_INFO } from "@/domain/tree";
+import { ageLabel, historyEntries } from "@/domain/tree-history";
 import { getDb } from "@/server/db";
 import { treeQr } from "@/server/qr";
-import { getTreeProfile } from "@/server/repositories/trees";
+import { getTreeProfile, listTreesForProject } from "@/server/repositories/trees";
 
 /** One lookup per request, shared by generateMetadata and the page. */
 const findTree = cache(async (publicId: string) => {
-  if (!isTreePublicId(publicId)) return null;
+  if (normalizeTreePublicId(publicId) !== publicId) return null;
   return getTreeProfile(await getDb(), publicId);
 });
 
@@ -34,32 +37,62 @@ export async function generateMetadata({
   if (!tree) return { title: "Tree not found" };
   return {
     title: `${tree.species} · ${tree.publicId}`,
-    description: `Tree ${tree.publicId}: ${tree.species}, planted ${formatCalendarDate(tree.plantedOn)} in ${tree.locality}, ${tree.region}. Its monitoring history, visit by visit.`,
+    description: `Tree ${tree.publicId}: ${tree.species}, planted ${formatCalendarDate(tree.plantedOn)} at ${tree.locality}, ${tree.region}, with its monitoring history visit by visit.`,
   };
 }
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+const downloadClasses =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line-strong bg-white text-sm font-semibold text-ink transition-colors hover:border-ink";
+
 export default async function TreePage({ params }: PageProps<"/trees/[publicId]">) {
-  const tree = await findTree((await params).publicId);
+  const { publicId } = await params;
+  // An ID typed by hand ("egx-t-w4nz2a") lands on the canonical address.
+  const canonical = normalizeTreePublicId(safeDecode(publicId));
+  if (canonical && canonical !== publicId) permanentRedirect(treeHref(canonical));
+
+  const tree = await findTree(publicId);
   if (!tree) notFound();
 
+  const today = todayCalendarDate();
   const qr = treeQr(tree.publicId);
-  const visits = [...tree.events].reverse();
-  const latest = visits[0];
+  const entries = historyEntries(tree.events);
+  const latest = entries[0];
+  const siblings = tree.projectId
+    ? (await listTreesForProject(await getDb(), tree.projectId)).filter(
+        (other) => other.id !== tree.id,
+      )
+    : [];
 
   const facts = [
     { term: "Planted", value: formatCalendarDate(tree.plantedOn) },
-    { term: "Region", value: tree.region },
+    { term: "Age", value: ageLabel(tree.plantedOn, today) },
+    { term: "Visits", value: String(entries.length) },
+    { term: "Last visit", value: latest ? formatCalendarDate(latest.observedOn) : "None yet" },
+  ];
+
+  const details = [
+    { term: "Tree ID", value: <span className="font-mono">{tree.publicId}</span> },
+    { term: "Species", value: <em>{tree.species}</em> },
+    ...(tree.commonName ? [{ term: "Common name", value: tree.commonName }] : []),
+    { term: "Planted", value: formatCalendarDate(tree.plantedOn) },
     { term: "Planted by", value: tree.contributorName },
-    {
-      term: "Last visit",
-      value: latest ? formatCalendarDate(latest.observedOn) : "None yet",
-    },
+    { term: "Place", value: tree.locality },
+    { term: "Region", value: tree.region },
+    { term: "Coordinates", value: <Coordinates value={tree} /> },
   ];
 
   return (
     <>
       <header className="on-dark relative overflow-hidden canopy-backdrop text-white">
-        <div className="page-container grid grid-cols-1 gap-10 pt-8 pb-12 md:pt-10 md:pb-16 lg:grid-cols-12 lg:items-center lg:gap-12">
+        <div className="page-container grid grid-cols-1 gap-10 pt-8 pb-12 md:pt-10 md:pb-16 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="animate-rise lg:col-span-7">
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-1.5 text-sm text-mint">
@@ -68,6 +101,21 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                     Trees
                   </Link>
                 </li>
+                {tree.project && (
+                  <>
+                    <li aria-hidden="true">
+                      <ChevronRight className="size-3.5" />
+                    </li>
+                    <li>
+                      <Link
+                        href={projectHref(tree.project.slug)}
+                        className="transition-colors hover:text-white"
+                      >
+                        {tree.project.name}
+                      </Link>
+                    </li>
+                  </>
+                )}
                 <li aria-hidden="true">
                   <ChevronRight className="size-3.5" />
                 </li>
@@ -83,15 +131,17 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
               <TreeStatusBadge status={tree.status} surface="dark" />
             </div>
             <h1 className="mt-5 font-display text-display-xl font-medium italic">{tree.species}</h1>
-            <p className="mt-4 text-lede text-mint">
+            <p className="mt-4 max-w-2xl text-lede text-mint">
               {tree.commonName ? `${tree.commonName}, planted ` : "Planted "}
-              {formatCalendarDate(tree.plantedOn)} at {tree.locality}.
+              {formatCalendarDate(tree.plantedOn)} by {tree.contributorName} at {tree.locality},{" "}
+              {tree.region}.
             </p>
-            <p className="mt-6 max-w-xl text-[0.9375rem] text-mint-muted">
+            <p className="mt-6 inline-flex items-center gap-2.5 rounded-full bg-white/[0.06] px-4 py-2 text-[0.9375rem] text-white">
+              <StatusDot tone={TREE_STATUS_TONE[tree.status]} surface="dark" />
               {TREE_STATUS_INFO[tree.status].description}
             </p>
           </div>
-          <figure className="animate-rise [animation-delay:120ms] lg:col-span-5">
+          <figure className="animate-rise [animation-delay:120ms] lg:col-span-5 lg:mt-[3.25rem]">
             <div className="overflow-hidden rounded-card border border-white/[0.08]">
               <ProjectLocator
                 location={tree}
@@ -122,99 +172,228 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
       </header>
 
       <div className="page-container grid grid-cols-1 gap-14 py-14 md:py-20 lg:grid-cols-12 lg:gap-12">
-        <section aria-labelledby="monitoring-heading" className="min-w-0 lg:col-span-7">
-          <p className="eyebrow text-lime-ink">Monitoring</p>
-          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="monitoring-heading" className="font-display text-display-md font-semibold">
-              Visit by visit
+        <div className="min-w-0 space-y-16 lg:col-span-7 xl:col-span-8">
+          <section aria-labelledby="condition-heading">
+            <p className="eyebrow text-lime-ink">Monitoring</p>
+            <h2
+              id="condition-heading"
+              className="mt-4 font-display text-display-md font-semibold text-ink"
+            >
+              Condition over time
             </h2>
-            <p className="text-sm text-ink-muted">
-              {visits.length} {visits.length === 1 ? "visit" : "visits"} since planting
-            </p>
-          </div>
-          {visits.length > 0 ? (
-            <ol className="mt-8 ml-1.5 border-l border-line-strong pl-7">
-              {visits.map((event, index) => (
-                <li key={event.id} className="relative pb-8 last:pb-0">
-                  <span aria-hidden="true" className="absolute top-1.5 -left-[2.15rem]">
-                    <StatusDot
-                      tone={TREE_STATUS_TONE[event.condition]}
-                      className={
-                        index === 0
-                          ? "size-3 ring-4 ring-white"
-                          : "size-3 opacity-60 ring-4 ring-white"
-                      }
-                    />
-                  </span>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <time dateTime={event.observedOn} className="font-mono text-xs text-ink-muted">
-                      {formatCalendarDate(event.observedOn)}
-                    </time>
-                    <TreeStatusBadge status={event.condition} size="sm" />
-                  </div>
-                  <p className="mt-2 max-w-prose text-[1.0625rem] leading-relaxed text-ink">
-                    {event.note}
-                  </p>
-                  <p className="mt-1 text-[0.8125rem] text-ink-muted">
-                    Recorded by {event.recordedBy}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-6 rounded-2xl bg-cloud px-5 py-6 text-[0.9375rem] text-ink-soft">
-              No monitoring visits have been recorded yet. The first check-up will appear here with
-              its date.
-            </p>
-          )}
-        </section>
+            <ConditionTimeline
+              plantedOn={tree.plantedOn}
+              events={tree.events}
+              today={today}
+              className="mt-6"
+            />
+          </section>
 
-        <aside
-          aria-label="Tree tag and project"
-          className="lg:col-span-5 xl:col-span-4 xl:col-start-9"
-        >
-          <div className="space-y-4 lg:sticky lg:top-24">
-            <div className="flex flex-col items-center gap-5 rounded-card bg-cloud p-6 text-center sm:flex-row sm:text-left lg:flex-col lg:text-center">
-              <TreeQrTag qr={qr} publicId={tree.publicId} size="sm" />
-              <div>
-                <h2 className="font-display text-xl font-semibold text-ink">
-                  This tree&rsquo;s tag
-                </h2>
-                <p className="mt-1.5 text-[0.9375rem] text-ink-soft">
-                  The QR code on its tag opens this page. Point a phone camera at it, no app needed.
-                </p>
-                {qr && <p className="mt-3 font-mono text-xs break-all text-ink-muted">{qr.url}</p>}
-              </div>
+          <section aria-labelledby="visits-heading">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 id="visits-heading" className="font-display text-display-md font-semibold">
+                Visit by visit
+              </h2>
+              {entries.length > 1 && <p className="text-sm text-ink-muted">Newest first</p>}
             </div>
-
-            {tree.project ? (
-              <Link
-                href={projectHref(tree.project.slug)}
-                className="group block rounded-card bg-canopy-900 p-6 text-white transition-colors hover:bg-canopy-800"
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="kicker text-mint">Part of</span>
-                  <ArrowUpRight
-                    aria-hidden="true"
-                    className="size-4 text-lime transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  />
-                </span>
-                <span className="mt-2 block font-display text-xl leading-tight font-semibold">
-                  {tree.project.name}
-                </span>
-                <span className="mt-4 flex flex-wrap items-center gap-3">
-                  <ProjectStatusBadge status={tree.project.status} size="sm" surface="dark" />
-                  <CategoryLabel category={tree.project.category} className="text-mint" />
-                </span>
-              </Link>
+            {entries.length > 0 ? (
+              <ol className="mt-8 ml-1.5 border-l border-line-strong pl-7">
+                {entries.map((entry, index) => (
+                  <li key={entry.id} className="relative pb-9 last:pb-0">
+                    <span aria-hidden="true" className="absolute top-1.5 -left-[2.15rem]">
+                      <StatusDot
+                        tone={TREE_STATUS_TONE[entry.condition]}
+                        className={
+                          index === 0
+                            ? "size-3 ring-4 ring-white"
+                            : "size-3 opacity-60 ring-4 ring-white"
+                        }
+                      />
+                    </span>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <time
+                        dateTime={entry.observedOn}
+                        className="font-mono text-[0.8125rem] font-medium text-ink"
+                      >
+                        {formatCalendarDate(entry.observedOn)}
+                      </time>
+                      <TreeStatusBadge status={entry.condition} size="sm" />
+                      {entry.changedFrom && (
+                        <span className="text-xs text-ink-muted">
+                          was {TREE_STATUS_INFO[entry.changedFrom].label.toLowerCase()}
+                        </span>
+                      )}
+                      {index === 0 && (
+                        <span className="rounded-full bg-lime/30 px-2 py-0.5 text-xs font-medium text-canopy-800">
+                          Latest
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2.5 max-w-prose text-[1.0625rem] leading-relaxed text-ink">
+                      {entry.note}
+                    </p>
+                    <p className="mt-1 text-[0.8125rem] text-ink-muted">
+                      Recorded by {entry.recordedBy}
+                    </p>
+                  </li>
+                ))}
+              </ol>
             ) : (
-              <p className="rounded-card border border-line p-6 text-[0.9375rem] text-ink-soft">
-                This tree is not part of a project.
+              <p className="mt-6 rounded-2xl bg-cloud px-5 py-6 text-[0.9375rem] text-ink-soft">
+                No monitoring visits have been recorded yet. The first check-up will appear here
+                with its date and what was observed.
               </p>
             )}
-          </div>
+          </section>
+        </div>
+
+        <aside aria-label="Tree tag and details" className="space-y-4 lg:col-span-5 xl:col-span-4">
+          <section
+            aria-labelledby="tag-heading"
+            className="flex flex-col items-center rounded-card bg-cloud p-6 text-center"
+          >
+            <TreeQrTag qr={qr} publicId={tree.publicId} species={tree.species} size="sm" />
+            <h2 id="tag-heading" className="mt-5 font-display text-xl font-semibold text-ink">
+              This tree&rsquo;s tag
+            </h2>
+            {qr ? (
+              <>
+                <p className="mt-1.5 max-w-xs text-[0.9375rem] text-ink-soft">
+                  Point a phone camera at the code to open this page. No app needed.
+                </p>
+                <p className="mt-3 font-mono text-xs break-all text-ink-muted">{qr.url}</p>
+                <div className="mt-5 grid w-full grid-cols-2 gap-2">
+                  <a
+                    href={`/trees/${tree.publicId}/qr?format=png`}
+                    download={`egox-tree-${tree.publicId}.png`}
+                    className={downloadClasses}
+                  >
+                    <Download aria-hidden="true" className="size-4" />
+                    PNG
+                    <span className="sr-only"> QR code for {tree.publicId}</span>
+                  </a>
+                  <a
+                    href={`/trees/${tree.publicId}/qr?format=svg`}
+                    download={`egox-tree-${tree.publicId}.svg`}
+                    className={downloadClasses}
+                  >
+                    <Download aria-hidden="true" className="size-4" />
+                    SVG
+                    <span className="sr-only"> QR code for {tree.publicId}</span>
+                  </a>
+                  <Link
+                    href={`/trees/${tree.publicId}/tag` as Route}
+                    className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-canopy-900 text-sm font-semibold text-white transition-colors hover:bg-canopy-700"
+                  >
+                    <Printer aria-hidden="true" className="size-4" />
+                    Print identification tag
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <p className="mt-1.5 max-w-xs text-[0.9375rem] text-ink-soft">
+                The QR code cannot be shown right now. The tree ID still finds this page from the
+                tree directory search.
+              </p>
+            )}
+          </section>
+
+          <section
+            aria-labelledby="details-heading"
+            className="rounded-card border border-line p-6"
+          >
+            <h2 id="details-heading" className="kicker text-ink-muted">
+              Tree details
+            </h2>
+            <dl className="mt-3 divide-y divide-line">
+              {details.map(({ term, value }) => (
+                <div key={term} className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-sm text-ink-muted">{term}</dt>
+                  <dd className="text-right text-[0.9375rem] font-medium text-ink">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {tree.project ? (
+            <Link
+              href={projectHref(tree.project.slug)}
+              className="group block rounded-card bg-canopy-900 p-6 text-white transition-colors hover:bg-canopy-800"
+            >
+              <span className="flex items-center justify-between gap-3">
+                <span className="kicker text-mint">Part of the project</span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-4 text-lime transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
+              </span>
+              <span className="mt-2 block font-display text-xl leading-tight font-semibold">
+                {tree.project.name}
+              </span>
+              <span className="mt-4 flex flex-wrap items-center gap-3">
+                <ProjectStatusBadge status={tree.project.status} size="sm" surface="dark" />
+                <CategoryLabel category={tree.project.category} className="text-mint" />
+              </span>
+            </Link>
+          ) : (
+            <p className="rounded-card border border-line p-6 text-[0.9375rem] text-ink-soft">
+              This tree is not part of a project.
+            </p>
+          )}
         </aside>
       </div>
+
+      {tree.project && siblings.length > 0 && (
+        <section aria-labelledby="siblings-heading" className="bg-cloud">
+          <div className="page-container py-16 md:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow text-lime-ink">Same project</p>
+                <h2
+                  id="siblings-heading"
+                  className="mt-4 font-display text-display-md font-semibold"
+                >
+                  More trees in {tree.project.name}
+                </h2>
+              </div>
+              <Link
+                href={`/trees?project=${tree.project.slug}` as Route}
+                className="group inline-flex items-center gap-1.5 text-sm font-semibold text-canopy-600 hover:text-canopy-900"
+              >
+                All trees in this project
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
+            </div>
+            <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {siblings.map((other) => (
+                <li key={other.id}>
+                  <Link
+                    href={treeHref(other.publicId)}
+                    className="group flex h-full items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-soft transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-mono text-xs text-ink-muted">
+                        {other.publicId}
+                      </span>
+                      <span className="mt-1 block truncate font-display text-lg font-medium text-ink italic">
+                        {other.species}
+                      </span>
+                      <span className="mt-1 block text-[0.8125rem] text-ink-soft">
+                        Planted {formatCalendarDate(other.plantedOn)} · {other.visitCount}{" "}
+                        {other.visitCount === 1 ? "visit" : "visits"}
+                      </span>
+                    </span>
+                    <TreeStatusBadge status={other.status} size="sm" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
     </>
   );
 }

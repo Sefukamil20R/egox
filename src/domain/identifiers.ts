@@ -17,6 +17,20 @@ export function isTreePublicId(value: string): boolean {
 }
 
 /**
+ * Reads a tree ID as a person might type it: any case, surrounding spaces, and
+ * the letters Crockford base32 reads as digits (O as 0; I and L as 1). Returns
+ * the canonical ID, or null when it cannot be one.
+ */
+export function normalizeTreePublicId(raw: string): string | null {
+  const upper = raw.trim().toUpperCase();
+  const match = /^EGX-T-([0-9A-Z]{6})$/.exec(upper);
+  if (!match) return null;
+  const body = match[1]!.replace(/O/g, "0").replace(/[IL]/g, "1");
+  const id = TREE_ID_PREFIX + body;
+  return isTreePublicId(id) ? id : null;
+}
+
+/**
  * Generates `EGX-T-XXXXXX` (32^6 ≈ 1.07 billion combinations). Uniqueness is
  * enforced by a database constraint; callers retry on the rare collision.
  */

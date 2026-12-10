@@ -137,3 +137,53 @@ describe("database integrity", () => {
     expect(await listTrees(db)).toHaveLength(SEED_TREES.length);
   });
 });
+
+describe("tree directory filters", () => {
+  it("search across ID, species, common name, place, project and planter", async () => {
+    const ids = async (query: string) => (await listTrees(db, { query })).map((t) => t.publicId);
+    expect(await ids("egx-t-w4nz2a")).toEqual(["EGX-T-W4NZ2A"]);
+    expect(await ids("cordia")).toContain("EGX-T-W4NZ2A");
+    expect(await ids("Wanza")).toContain("EGX-T-W4NZ2A");
+    expect(await ids("Aleta Wondo")).toEqual(
+      SEED_TREES.filter((t) => t.locality.includes("Aleta Wondo"))
+        .map((t) => t.publicId)
+        .sort(),
+    );
+    expect(await ids("Shade-Coffee")).toHaveLength(
+      SEED_TREES.filter((t) => t.projectSlug === "sidama-shade-coffee-agroforestry").length,
+    );
+    // LIKE wildcards in the query are matched literally.
+    expect(await ids("%")).toEqual([]);
+    expect(await ids("_")).toEqual([]);
+  });
+
+  it("filter by status, region and project together", async () => {
+    const lost = await listTrees(db, { status: "lost" });
+    expect(lost.map((t) => t.publicId)).toEqual(
+      SEED_TREES.filter((t) => t.status === "lost").map((t) => t.publicId),
+    );
+    const sidama = await listTrees(db, {
+      region: "Sidama",
+      project: "sidama-shade-coffee-agroforestry",
+      status: "healthy",
+    });
+    expect(sidama.length).toBeGreaterThan(0);
+    expect(
+      sidama.every(
+        (t) =>
+          t.region === "Sidama" &&
+          t.status === "healthy" &&
+          t.project?.slug === "sidama-shade-coffee-agroforestry",
+      ),
+    ).toBe(true);
+    expect(await listTrees(db, { region: "Tigray" })).toEqual([]);
+    expect(await listTrees(db, { project: "no-such-project" })).toEqual([]);
+  });
+
+  it("keep visit counts correct when filtered", async () => {
+    const [tree] = await listTrees(db, { query: "EGX-T-W4NZ2A" });
+    const profile = await getTreeProfile(db, "EGX-T-W4NZ2A");
+    expect(tree?.visitCount).toBe(profile?.events.length);
+    expect(tree?.lastObservedOn).toBe(profile?.events.at(-1)?.observedOn);
+  });
+});

@@ -84,7 +84,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   return (
     <>
       <header className="on-dark relative overflow-hidden canopy-backdrop text-white">
-        <div className="page-container grid grid-cols-1 gap-10 pt-8 pb-12 md:pt-10 md:pb-16 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <div className="page-container grid grid-cols-1 gap-10 pt-8 pb-12 md:pt-10 md:pb-16 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="animate-rise lg:col-span-7">
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-1.5 text-sm text-mint">
@@ -110,7 +110,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             </h1>
             <p className="mt-6 max-w-2xl text-lede text-mint">{project.summary}</p>
           </div>
-          <figure className="animate-rise [animation-delay:120ms] lg:col-span-5">
+          <figure className="animate-rise [animation-delay:120ms] lg:col-span-5 lg:mt-[4.75rem]">
             <div className="overflow-hidden rounded-card border border-white/[0.08]">
               <ProjectLocator
                 location={project}

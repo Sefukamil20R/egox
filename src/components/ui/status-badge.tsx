@@ -64,6 +64,15 @@ export const PROJECT_STATUS_COLOR: Record<ProjectStatus, { light: string; dark: 
   paused: { light: "var(--color-status-paused)", dark: "var(--color-status-paused-bright)" },
 };
 
+/** Tree condition colours, as CSS custom properties, for charts. */
+export const TREE_STATUS_COLOR: Record<TreeStatus, string> = {
+  planted: "var(--color-status-planned)",
+  establishing: "var(--color-status-done)",
+  healthy: "var(--color-status-active)",
+  needs_attention: "var(--color-status-paused)",
+  lost: "var(--color-status-lost)",
+};
+
 export function StatusDot({
   tone,
   surface = "light",

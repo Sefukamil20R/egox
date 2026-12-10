@@ -9,7 +9,7 @@ const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {
   return (
-    <footer className="on-dark mt-auto bg-canopy-950 text-white">
+    <footer className="on-dark mt-auto bg-canopy-950 text-white print:hidden">
       <div className="page-container grid gap-12 pt-16 pb-12 md:grid-cols-12 md:gap-8 md:pt-20">
         <div className="md:col-span-6">
           <Wordmark tone="dark" />

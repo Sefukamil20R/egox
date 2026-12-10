@@ -8,7 +8,7 @@ A web-first climate platform for discovering environmental initiatives, explorin
 
 - responsive public website introducing E-GOX, its mission and sample initiatives;
 - AI climate assistant grounded in a clearly identified sample knowledge base, with source labels and honest unknown-answer behavior;
-- digital tree identity with scannable QR profile;
+- digital tree identity: a searchable tree directory, public profiles with monitoring history, and QR codes that download as PNG or SVG or print as an identification tag;
 - interactive map of illustrative environmental projects across Ethiopia;
 - management dashboard for creating and editing project and tree records and updating their status (in development).
 

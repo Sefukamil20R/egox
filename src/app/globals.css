@@ -307,3 +307,17 @@
   outline: 2px solid var(--color-lime);
   outline-offset: -2px;
 }
+
+/* Printing: only the page content, without the site header, footer or dev overlays. */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+  body {
+    background: #ffffff;
+  }
+  [data-nextjs-toast],
+  nextjs-portal {
+    display: none !important;
+  }
+}
