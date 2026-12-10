@@ -1,41 +1,134 @@
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/layout/page-header";
-import { IllustrativeTag } from "@/components/ui/provenance";
-import { ETHIOPIA_OUTLINE } from "@/config/ethiopia";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { ProjectStatusBadge } from "@/components/ui/status-badge";
+import { PROJECT_STATUS_INFO, PROJECT_STATUSES } from "@/domain/project";
 
 export const metadata: Metadata = {
-  title: "About E-GOX",
-  description: "What E-GOX is, what its sample data represents, and how its records are kept.",
+  title: "About",
+  description:
+    "The mission of E-GOX, how its records connect and are kept, and the sources behind its maps.",
 };
 
 const sections = [
-  { id: "what-it-is", title: "What E-GOX is" },
-  { id: "illustrative-data", title: "Illustrative data" },
-  { id: "sources", title: "Sources and credits" },
-  { id: "limitations", title: "Limitations" },
+  { id: "mission", title: "Mission" },
+  { id: "how-records-connect", title: "How records connect" },
+  { id: "how-records-are-kept", title: "How records are kept" },
+  { id: "project-status", title: "Project status" },
+  { id: "credits", title: "Maps and credits" },
 ] as const;
+
+const recordChain = [
+  {
+    term: "Project",
+    detail: "An initiative with a category, a status, a region and a site.",
+  },
+  {
+    term: "Site",
+    detail: "Where the work happens, given as a locality and coordinates.",
+  },
+  {
+    term: "Tree",
+    detail: "An individual planting with a permanent public identifier such as EGX-T-W4NZ2A.",
+  },
+  {
+    term: "Monitoring visit",
+    detail: "A dated observation of a tree's condition, kept in order and never overwritten.",
+  },
+] as const;
+
+const practices = [
+  {
+    term: "Species and seasons",
+    detail:
+      "Trees are native or long established where they grow, and planting follows the main (kiremt) or southern (belg) rains.",
+  },
+  {
+    term: "Locations",
+    detail:
+      "Each site is recorded as a locality and coordinates, and is shown within Ethiopia's current regional boundaries.",
+  },
+  {
+    term: "Monitoring",
+    detail:
+      "Every visit is dated and kept in order, including losses and setbacks, so a tree's history is never rewritten.",
+  },
+  {
+    term: "Status changes",
+    detail: "Each change of a project's status is dated and kept in its history.",
+  },
+] as const;
+
+const credits = [
+  {
+    term: "Map data",
+    detail: (
+      <>
+        Regional boundaries and the interactive base map are built from{" "}
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          className="font-medium text-canopy-600 underline underline-offset-4 hover:text-canopy-900"
+        >
+          OpenStreetMap
+        </a>{" "}
+        data © OpenStreetMap contributors, available under the Open Database Licence.
+      </>
+    ),
+  },
+  {
+    term: "Map tiles",
+    detail: "Vector tiles served by OpenFreeMap, using the OpenMapTiles schema.",
+  },
+  {
+    term: "Rivers and lakes",
+    detail: "Natural Earth (public domain), used for the overview maps.",
+  },
+  {
+    term: "Typefaces",
+    detail: "Bricolage Grotesque, Geist and Geist Mono, under the SIL Open Font Licence.",
+  },
+] as const;
+
+function SectionTitle({ id, kicker, children }: { id: string; kicker: string; children: string }) {
+  return (
+    <>
+      <p className="kicker text-lime-ink">{kicker}</p>
+      <h2 id={id} className="mt-2 font-display text-display-md font-semibold text-ink">
+        {children}
+      </h2>
+    </>
+  );
+}
 
 export default function AboutPage() {
   return (
     <>
-      <PageHeader
-        eyebrow="About E-GOX"
-        title="What E-GOX is, stated plainly"
-        lede="E-GOX explores how environmental initiatives in Ethiopia could be made easier to discover, understand and follow. This page explains what is real and what is illustrative."
-      />
+      <header className="on-dark canopy-backdrop text-white">
+        <div className="page-container pt-16 pb-16 md:pt-24 md:pb-24">
+          <p className="kicker text-lime">About E-GOX</p>
+          <h1 className="mt-5 max-w-4xl animate-rise font-display text-display-xl font-semibold">
+            Environmental action, recorded so it can be followed.
+          </h1>
+          <p className="mt-7 max-w-2xl text-lede text-mint">
+            E-GOX, the Ethiopia Green Opportunity Exchange, brings environmental initiatives across
+            Ethiopia into one connected set of records: what is being done, where, and how it
+            develops over time.
+          </p>
+        </div>
+      </header>
 
-      <div className="page-container grid gap-12 py-12 md:py-16 lg:grid-cols-12 lg:gap-8">
-        <nav aria-label="On this page" className="lg:col-span-3">
-          <div className="lg:sticky lg:top-28">
-            <p className="eyebrow text-ink-muted">On this page</p>
-            <ol className="mt-4 space-y-2.5 border-l border-rule">
-              {sections.map((section, index) => (
+      <div className="page-container grid grid-cols-1 gap-12 py-16 md:py-24 lg:grid-cols-12 lg:gap-8">
+        <nav aria-label="On this page" className="hidden lg:col-span-3 lg:block">
+          <div className="sticky top-28">
+            <p className="kicker text-ink-muted">On this page</p>
+            <ol className="mt-4 space-y-1">
+              {sections.map((section) => (
                 <li key={section.id}>
                   <a
                     href={`#${section.id}`}
-                    className="-ml-px flex gap-3 border-l border-transparent pl-4 text-ink-soft transition-colors hover:border-moss-700 hover:text-ink"
+                    className="block rounded-full px-3 py-1.5 text-[0.9375rem] text-ink-soft transition-colors hover:bg-cloud hover:text-ink"
                   >
-                    <span className="font-mono text-[0.8125rem] text-ink-muted">0{index + 1}</span>
                     {section.title}
                   </a>
                 </li>
@@ -44,94 +137,106 @@ export default function AboutPage() {
           </div>
         </nav>
 
-        <div className="max-w-prose space-y-14 lg:col-span-8 lg:col-start-5">
-          <section aria-labelledby="what-it-is">
-            <h2 id="what-it-is" className="font-display text-display-md">
-              What E-GOX is
-            </h2>
-            <div className="mt-5 space-y-4 text-ink-soft">
+        <div className="max-w-2xl space-y-20 lg:col-span-8 lg:col-start-5">
+          <section aria-labelledby="mission" className="scroll-mt-28">
+            <SectionTitle id="mission" kicker="Why E-GOX">
+              Mission
+            </SectionTitle>
+            <div className="mt-6 space-y-4 text-[1.0625rem] leading-relaxed text-ink-soft">
               <p>
-                E-GOX (Ethiopia Green Opportunity Exchange) is a web platform that connects
-                environmental projects, the places they happen and the individual trees they plant,
-                into one set of records that anyone can explore.
+                Environmental work is often hard to see from the outside. A planting day is
+                announced, and then the trail goes quiet: which trees survived, where the work
+                happened and what changed are rarely easy to find.
               </p>
               <p>
-                Projects, the map, tree profiles and the management dashboard all read from the same
-                records, so a change made in one place appears everywhere.
-              </p>
-            </div>
-          </section>
-
-          <section aria-labelledby="illustrative-data">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 id="illustrative-data" className="font-display text-display-md">
-                Illustrative data
-              </h2>
-              <IllustrativeTag />
-            </div>
-            <div className="mt-5 space-y-4 text-ink-soft">
-              <p>
-                Every project, tree, contributor, monitoring observation and status change in this
-                platform is <strong className="text-ink">fictional sample data</strong>, created to
-                show how the platform works.
-              </p>
-              <ul className="list-disc space-y-2 pl-5 marker:text-ochre-400">
-                <li>
-                  Place names are real Ethiopian localities used for orientation.{" "}
-                  <strong className="text-ink">Coordinates are approximate</strong> and do not mark
-                  real project sites.
-                </li>
-                <li>Contributor and monitor names are invented and do not refer to real people.</li>
-                <li>Monitoring histories are sample timelines, not verified field observations.</li>
-                <li>
-                  No record has been independently verified, and none is evidence of real-world
-                  environmental impact.
-                </li>
-                <li>
-                  E-GOX is not an official, governmental or institutional platform and has no
-                  connection to any registry.
-                </li>
-              </ul>
-              <p>
-                Wherever a record appears, a dashed <em>Illustrative record</em> tag links back
-                here.
+                E-GOX makes that trail visible. Each initiative has a public record, each tree has
+                its own identity, and every monitoring visit is kept in date order, including
+                setbacks and losses. The aim is a record people can understand and follow.
               </p>
             </div>
           </section>
 
-          <section aria-labelledby="sources">
-            <h2 id="sources" className="font-display text-display-md">
-              Sources and credits
-            </h2>
-            <dl className="mt-5 divide-y divide-rule border-y border-rule">
-              <div className="grid gap-1 py-4 sm:grid-cols-3 sm:gap-4">
-                <dt className="pt-1 eyebrow text-ink-muted">Country outline</dt>
-                <dd className="text-ink-soft sm:col-span-2">
-                  <a
-                    href={ETHIOPIA_OUTLINE.sourceUrl}
-                    className="text-moss-700 underline underline-offset-4 hover:text-moss-800"
-                  >
-                    {ETHIOPIA_OUTLINE.credit}
-                  </a>
-                  , public domain. Simplified for display. It is shown for orientation only and is
-                  not an authoritative boundary.
-                </dd>
-              </div>
-            </dl>
-            <p className="mt-4 text-sm text-ink-muted">
-              Map tile and knowledge-base sources are listed here as those features are added.
+          <section aria-labelledby="how-records-connect" className="scroll-mt-28">
+            <SectionTitle id="how-records-connect" kicker="One source of truth">
+              How records connect
+            </SectionTitle>
+            <p className="mt-6 text-[1.0625rem] text-ink-soft">
+              Every page reads from one set of records, so a change made in one place appears
+              everywhere it is shown: in the directory, on the map and on each profile.
             </p>
+            <ol className="mt-8 grid gap-3 sm:grid-cols-2">
+              {recordChain.map((item, index) => (
+                <li key={item.term} className="rounded-2xl bg-cloud p-5">
+                  <span className="font-mono text-xs text-ink-muted">0{index + 1}</span>
+                  <p className="mt-2 font-semibold text-ink">{item.term}</p>
+                  <p className="mt-1 text-[0.9375rem] text-ink-soft">{item.detail}</p>
+                </li>
+              ))}
+            </ol>
           </section>
 
-          <section aria-labelledby="limitations">
-            <h2 id="limitations" className="font-display text-display-md">
-              Limitations
-            </h2>
-            <ul className="mt-5 list-disc space-y-2 pl-5 text-ink-soft marker:text-ochre-400">
-              <li>The sample dataset is small and covers a handful of regions.</li>
-              <li>Administration uses a single shared passcode rather than individual accounts.</li>
-            </ul>
+          <section aria-labelledby="how-records-are-kept" className="scroll-mt-28">
+            <SectionTitle id="how-records-are-kept" kicker="Method">
+              How records are kept
+            </SectionTitle>
+            <dl className="mt-8 divide-y divide-line border-y border-line">
+              {practices.map(({ term, detail }) => (
+                <div key={term} className="grid gap-1 py-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
+                  <dt className="font-semibold text-ink">{term}</dt>
+                  <dd className="text-[0.9375rem] text-ink-soft">{detail}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
+
+          <section aria-labelledby="project-status" className="scroll-mt-28">
+            <SectionTitle id="project-status" kicker="Reading a record">
+              Project status
+            </SectionTitle>
+            <p className="mt-6 text-[1.0625rem] text-ink-soft">
+              A status describes where an initiative stands. Changes are dated and kept in the
+              project&rsquo;s history.
+            </p>
+            <dl className="mt-8 grid gap-3 sm:grid-cols-2">
+              {PROJECT_STATUSES.map((status) => (
+                <div key={status} className="rounded-2xl border border-line p-5">
+                  <dt>
+                    <ProjectStatusBadge status={status} />
+                  </dt>
+                  <dd className="mt-3 text-[0.9375rem] text-ink-soft">
+                    {PROJECT_STATUS_INFO[status].description}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section aria-labelledby="credits" className="scroll-mt-28">
+            <SectionTitle id="credits" kicker="Attribution">
+              Maps and credits
+            </SectionTitle>
+            <dl className="mt-8 divide-y divide-line border-y border-line">
+              {credits.map(({ term, detail }) => (
+                <div key={term} className="grid gap-1 py-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
+                  <dt className="font-semibold text-ink">{term}</dt>
+                  <dd className="text-[0.9375rem] text-ink-soft">{detail}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <div className="rounded-card bg-canopy-900 p-8 text-white">
+            <p className="font-display text-2xl font-semibold tracking-tight">
+              Start with the projects.
+            </p>
+            <p className="mt-2 text-mint">Search, filter and see every initiative on the map.</p>
+            <Button asChild variant="signal" size="lg" className="mt-6">
+              <Link href="/projects">
+                Browse projects
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
     </>

@@ -1,6 +1,12 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
-import type { MonitoringEvent, Tree, TreeProfile, TreeWithProject } from "@/domain/records";
+import { asc, count, eq, max } from "drizzle-orm";
+import type {
+  MonitoringEvent,
+  ProjectTree,
+  Tree,
+  TreeProfile,
+  TreeWithProject,
+} from "@/domain/records";
 import type { Database } from "@/server/db/connection";
 import { monitoringEvents, projects, trees } from "@/server/db/schema";
 
@@ -36,12 +42,24 @@ export async function listTrees(db: Database): Promise<TreeWithProject[]> {
   return rows.map(({ tree, project }) => ({ ...toTree(tree), project }));
 }
 
-export async function listTreesForProject(db: Database, projectId: string): Promise<Tree[]> {
-  const rows = await db.query.trees.findMany({
-    where: eq(trees.projectId, projectId),
-    orderBy: [asc(trees.plantedOn), asc(trees.publicId)],
-  });
-  return rows.map(toTree);
+/** A project's trees in planting order, with how often and how recently each was visited. */
+export async function listTreesForProject(db: Database, projectId: string): Promise<ProjectTree[]> {
+  const rows = await db
+    .select({
+      tree: trees,
+      visitCount: count(monitoringEvents.id),
+      lastObservedOn: max(monitoringEvents.observedOn),
+    })
+    .from(trees)
+    .leftJoin(monitoringEvents, eq(monitoringEvents.treeId, trees.id))
+    .where(eq(trees.projectId, projectId))
+    .groupBy(trees.id)
+    .orderBy(asc(trees.plantedOn), asc(trees.publicId));
+  return rows.map(({ tree, visitCount, lastObservedOn }) => ({
+    ...toTree(tree),
+    visitCount,
+    lastObservedOn,
+  }));
 }
 
 /** Full public profile: the tree, its project summary and its dated monitoring history. */

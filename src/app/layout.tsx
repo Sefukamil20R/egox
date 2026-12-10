@@ -1,25 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, IBM_Plex_Mono, Newsreader } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no runtime requests to Google.
-const newsreader = Newsreader({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-newsreader",
+  variable: "--font-bricolage",
   axes: ["opsz"],
-  style: ["normal", "italic"],
 });
 
-const hanken = Hanken_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-hanken",
-});
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
-const plexMono = IBM_Plex_Mono({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-plex-mono",
+  variable: "--font-geist-mono",
   weight: ["400", "500"],
 });
 
@@ -29,18 +25,18 @@ export const metadata: Metadata = {
     template: "%s · E-GOX",
   },
   description:
-    "Discover environmental initiatives across Ethiopia, explore projects and follow tree records. A prototype with illustrative sample data.",
+    "Discover environmental initiatives across Ethiopia, see where they take place and follow how they develop over time.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f5f1e6",
+  themeColor: "#03201a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${newsreader.variable} ${hanken.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${geist.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <SiteHeader />

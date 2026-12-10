@@ -1,93 +1,172 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 /*
- * E-GOX design tokens: "field register".
+ * E-GOX design tokens: "Living Atlas".
  *
- * Warm survey-paper surfaces, green-black ink, one deep highland-moss accent and
- * a sparing ochre. Status hues (moss, lake, ochre, clay, slate) carry meaning only
- * and always appear with an icon and a text label. Text/background pairs are
- * contrast-checked in src/design/tokens.test.ts.
+ * Deep canopy greens for immersive, map-led storytelling; crisp white and cool
+ * neutral surfaces for browsing and reading; one fresh lime signal used with
+ * restraint. Status hues carry meaning only and always appear with a text label.
+ * Text/background pairs are contrast-checked in src/design/tokens.test.ts.
  */
 @theme {
-  /* Surfaces */
-  --color-paper: #f5f1e6;
-  --color-paper-raised: #fbf8f0;
-  --color-paper-sunken: #ece6d6;
+  /* Canopy: dark brand surfaces */
+  --color-canopy-950: #03201a;
+  --color-canopy-900: #072b23;
+  --color-canopy-800: #0c3a30;
+  --color-canopy-700: #145244;
+  --color-canopy-600: #1d6a57;
+  --color-canopy-500: #2c7a66;
 
-  /* Ink */
-  --color-ink: #16231c;
-  --color-ink-soft: #3b4840;
-  --color-ink-muted: #59665d;
-  /* Muted text on dark (ink) surfaces such as the footer and the demo strip. */
-  --color-mist: #a9b3a9;
+  /* Text on canopy surfaces */
+  --color-mint: #a9d8c8;
+  --color-mint-muted: #7fb3a3;
 
-  /* Hairlines */
-  --color-rule: #d6cdb8;
-  --color-rule-strong: #b3a88e;
-  /* Borders that identify a control (inputs, outline buttons): 3:1 against every surface. */
-  --color-control: #8c8169;
+  /* Signal: lime (on dark surfaces), lime-ink (lime-family text on light) */
+  --color-lime: #b7f36b;
+  --color-lime-soft: #e9fbd2;
+  --color-lime-ink: #3b6e12;
 
-  /* Accent: highland moss */
-  --color-moss-50: #e9efe4;
-  --color-moss-100: #d6e2cf;
-  --color-moss-500: #4f8a63;
-  --color-moss-600: #3a6f4e;
-  --color-moss-700: #2a5a3f;
-  --color-moss-800: #1f4630;
-  --color-moss-900: #13301f;
+  /* Neutrals */
+  --color-white: #ffffff;
+  --color-cloud: #f2f5f4;
+  --color-cloud-strong: #e8eeec;
+  --color-line: #e2e8e6;
+  --color-line-strong: #cdd7d3;
+  --color-ink: #0a1a16;
+  --color-ink-soft: #3e4f4a;
+  --color-ink-muted: #5f6e69;
+  /* Borders that identify a control: 3:1 against white and cloud. */
+  --color-control: #7a8a84;
 
-  /* Highlight: teff ochre (used sparingly) */
-  --color-ochre-50: #f6e8cc;
-  --color-ochre-400: #d29a3c;
-  --color-ochre-800: #7a4a0c;
+  /* Status: text/foreground on light, soft fill, and bright on dark */
+  --color-status-planned: #4f5d6b;
+  --color-status-planned-soft: #edf0f3;
+  --color-status-planned-bright: #a7b6b2;
+  --color-status-active: #2a6f2d;
+  --color-status-active-soft: #e6f4dd;
+  --color-status-active-bright: #b7f36b;
+  --color-status-done: #0f6b64;
+  --color-status-done-soft: #dcf2ef;
+  --color-status-done-bright: #5fd6c4;
+  --color-status-paused: #9a4a07;
+  --color-status-paused-soft: #fcefd9;
+  --color-status-paused-bright: #f5b83d;
+  --color-status-lost: #a8281c;
+  --color-status-lost-soft: #fbe6e3;
 
-  /* Status hues */
-  --color-lake-50: #ddebf0;
-  --color-lake-700: #235c74;
-  --color-clay-50: #f6e0d7;
-  --color-clay-700: #9c3a24;
-  --color-slate-50: #e6e8e8;
-  --color-slate-700: #4f5a63;
-
-  /* Type scale: fluid display sizes, fixed text sizes */
-  --text-display-xl: clamp(2.75rem, 1.55rem + 4.6vw, 5.25rem);
+  /* Type scale */
+  --text-display-2xl: clamp(3rem, 1.4rem + 6.2vw, 6.25rem);
+  --text-display-2xl--line-height: 0.96;
+  --text-display-2xl--letter-spacing: -0.045em;
+  --text-display-xl: clamp(2.5rem, 1.5rem + 3.8vw, 4.5rem);
   --text-display-xl--line-height: 1;
-  --text-display-xl--letter-spacing: -0.025em;
-  --text-display-lg: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
-  --text-display-lg--line-height: 1.04;
-  --text-display-lg--letter-spacing: -0.02em;
-  --text-display-md: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
-  --text-display-md--line-height: 1.1;
-  --text-display-md--letter-spacing: -0.015em;
-  --text-display-sm: 1.5rem;
-  --text-display-sm--line-height: 1.2;
-  /* 17px on narrow phones, rising to 19px from tablet widths. */
-  --text-lede: clamp(1.0625rem, 0.97rem + 0.45vw, 1.1875rem);
+  --text-display-xl--letter-spacing: -0.04em;
+  --text-display-lg: clamp(2.125rem, 1.5rem + 2.4vw, 3.5rem);
+  --text-display-lg--line-height: 1.02;
+  --text-display-lg--letter-spacing: -0.035em;
+  --text-display-md: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem);
+  --text-display-md--line-height: 1.08;
+  --text-display-md--letter-spacing: -0.03em;
+  --text-display-sm: 1.375rem;
+  --text-display-sm--line-height: 1.15;
+  --text-display-sm--letter-spacing: -0.02em;
+  --text-lede: clamp(1.0625rem, 0.97rem + 0.4vw, 1.1875rem);
   --text-lede--line-height: 1.6;
-  --text-eyebrow: 0.75rem;
-  --text-eyebrow--line-height: 1.3;
-  --text-eyebrow--letter-spacing: 0.09em;
 
   /* Shape */
-  --radius-tag: 0.25rem;
-  --radius-control: 0.5rem;
-  --radius-panel: 0.875rem;
+  --radius-card: 1.375rem;
+  --radius-panel: 1rem;
 
-  /* Elevation: almost flat; one soft shadow for floating surfaces */
-  --shadow-float: 0 1px 2px rgb(22 35 28 / 0.06), 0 12px 32px -8px rgb(22 35 28 / 0.18);
+  /* Elevation */
+  --shadow-soft: 0 1px 2px rgb(10 26 22 / 0.04), 0 8px 24px -12px rgb(10 26 22 / 0.12);
+  --shadow-float: 0 2px 4px rgb(10 26 22 / 0.04), 0 24px 48px -16px rgb(10 26 22 / 0.28);
+  --shadow-glow: 0 0 0 1px rgb(183 243 107 / 0.25), 0 30px 60px -20px rgb(0 0 0 / 0.6);
 
   /* Layout */
-  --container-page: 76rem;
+  --container-page: 82.5rem;
 
   /* Motion */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 0.7s var(--ease-out-soft) both;
+  --animate-pulse-ring: pulse-ring 2.4s var(--ease-out-soft) infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.7;
+    }
+    80%,
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
 }
 
 /* Font families come from next/font (self-hosted at build time). */
 @theme inline {
-  --font-display: var(--font-newsreader), ui-serif, Georgia, serif;
-  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-bricolage), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* shadcn/ui semantic tokens, mapped onto the brand palette */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.875rem;
+  --background: #ffffff;
+  --foreground: #0a1a16;
+  --card: #ffffff;
+  --card-foreground: #0a1a16;
+  --popover: #ffffff;
+  --popover-foreground: #0a1a16;
+  --primary: #072b23;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f5f4;
+  --secondary-foreground: #0a1a16;
+  --muted: #f2f5f4;
+  --muted-foreground: #5f6e69;
+  --accent: #f2f5f4;
+  --accent-foreground: #0a1a16;
+  --destructive: #a8281c;
+  --border: #e2e8e6;
+  --input: #cdd7d3;
+  --ring: #1d6a57;
 }
 
 @layer base {
@@ -96,30 +175,38 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  * {
+    border-color: var(--color-border);
+  }
+
   html {
-    background-color: var(--color-paper);
+    background-color: var(--color-white);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
     scroll-padding-top: 6rem;
+    scroll-behavior: smooth;
   }
 
   body {
     font-size: 1rem;
     line-height: 1.6;
-    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background-color: var(--color-moss-100);
-    color: var(--color-moss-900);
+    background-color: var(--color-lime);
+    color: var(--color-canopy-950);
   }
 
   /* One consistent, high-visibility focus ring for every interactive element. */
   :focus-visible {
-    outline: 2px solid var(--color-moss-700);
+    outline: 2px solid var(--color-canopy-600);
     outline-offset: 3px;
-    border-radius: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-lime);
   }
 
   h1,
@@ -133,13 +220,16 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
     }
   }
 }
@@ -158,19 +248,42 @@
   }
 }
 
-/* Small uppercase label used for section eyebrows, metadata keys and tags. */
-@utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  line-height: var(--text-eyebrow--line-height);
-  letter-spacing: var(--text-eyebrow--letter-spacing);
-  text-transform: uppercase;
+/* Small label for section kickers and metadata keys. */
+@utility kicker {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 
-/* Faint survey-grid texture for hero and map frames. Decorative only. */
-@utility survey-grid {
+/* The immersive canopy backdrop used by the hero and other dark bands. */
+@utility canopy-backdrop {
+  background-color: var(--color-canopy-950);
   background-image:
-    linear-gradient(to right, rgb(22 35 28 / 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(22 35 28 / 0.05) 1px, transparent 1px);
-  background-size: 2rem 2rem;
+    radial-gradient(70% 80% at 78% 42%, rgb(20 82 68 / 0.55) 0%, transparent 70%),
+    radial-gradient(40% 50% at 10% 100%, rgb(12 58 48 / 0.6) 0%, transparent 70%);
+}
+
+/* MapLibre controls, restyled to the brand. */
+.maplibregl-ctrl-group {
+  border-radius: 0.875rem !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-soft) !important;
+  border: 1px solid var(--color-line);
+}
+
+.maplibregl-ctrl-group button {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 0.6875rem;
+  background-color: rgb(255 255 255 / 0.85) !important;
+  border-radius: 0.5rem 0 0 0;
+}
+
+.maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: -2px;
 }

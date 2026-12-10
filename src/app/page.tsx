@@ -1,67 +1,268 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Map as MapIcon, QrCode, Route as RouteIcon, ScanLine } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
-import { EthiopiaOutline, OutlineLegend } from "@/components/geo/ethiopia-outline";
-import { buttonClasses } from "@/components/ui/button";
-import { IllustrativeTag } from "@/components/ui/provenance";
+import { HeroAtlas } from "@/components/geo/hero-atlas";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ProjectCard } from "@/components/projects/project-card";
+import { TreeRecordExcerpt } from "@/components/trees/tree-record-excerpt";
+import { ArrowLink } from "@/components/ui/arrow-link";
+import { CATEGORY_ICON } from "@/components/ui/category-label";
+import { HOME_FEATURES } from "@/config/editorial";
+import { MAP_VIEW_HREF } from "@/config/navigation";
+import { PROJECT_CATEGORIES, PROJECT_CATEGORY_INFO } from "@/domain/project";
+import { projectFiltersToQueryString } from "@/domain/project-filters";
+import type { ProjectSummary } from "@/domain/records";
 import { getDb } from "@/server/db";
 import { listProjects } from "@/server/repositories/projects";
+import { getTreeProfile } from "@/server/repositories/trees";
 
-/**
- * Phase 2: hero and shell foundation. The full landing page (featured
- * projects, assistant and tree sections) is built in Phase 3.
- */
+const NUMBER_WORDS = [
+  "No",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+];
+
+function countWord(count: number) {
+  return NUMBER_WORDS[count] ?? String(count);
+}
+
+const TREE_STEPS = [
+  {
+    icon: ScanLine,
+    title: "Scan the tag",
+    detail: "Each tree's QR tag opens its public profile. No app, no account.",
+  },
+  {
+    icon: QrCode,
+    title: "See where it grows",
+    detail: "Species, planting date, project and place, together on one screen.",
+  },
+  {
+    icon: RouteIcon,
+    title: "Follow every check-up",
+    detail: "Dated monitoring visits in order, setbacks included, never rewritten.",
+  },
+] as const;
+
 export default async function HomePage() {
-  const projects = await listProjects(await getDb());
-  const regions = new Set(projects.map((p) => p.region));
+  const db = await getDb();
+  const [projects, recordTree] = await Promise.all([
+    listProjects(db),
+    getTreeProfile(db, HOME_FEATURES.recordTreePublicId),
+  ]);
+
+  const bySlug = new Map(projects.map((project) => [project.slug, project]));
+  const featured = [HOME_FEATURES.leadProjectSlug, ...HOME_FEATURES.supportingProjectSlugs]
+    .map((slug) => bySlug.get(slug))
+    .filter((project): project is ProjectSummary => !!project);
+  const regionCount = new Set(projects.map((project) => project.region)).size;
 
   return (
-    <section className="border-b border-rule survey-grid">
-      <div className="page-container grid items-center gap-12 py-14 md:py-20 lg:grid-cols-12 lg:gap-8 lg:py-24">
-        <div className="lg:col-span-6">
-          <p className="eyebrow text-moss-700">Ethiopia Green Opportunity Exchange</p>
-          <h1 className="mt-5 font-display text-display-xl text-ink">
-            Environmental action you can <em className="text-moss-700">see</em>, understand and{" "}
-            <em className="text-moss-700">follow</em>.
-          </h1>
-          <p className="mt-6 max-w-xl text-lede text-ink-soft">
-            Discover environmental initiatives across Ethiopia, explore where they take place, and
-            follow individual trees from planting through every monitoring visit.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link href="/projects" className={buttonClasses({ size: "lg" })}>
-              Explore projects
-              <ArrowRight aria-hidden="true" />
-            </Link>
-            <Link href="/trees" className={buttonClasses({ variant: "secondary", size: "lg" })}>
-              Follow a tree
+    <>
+      {/* Hero: the atlas */}
+      <section
+        aria-labelledby="hero-title"
+        className="on-dark relative -mt-px overflow-hidden canopy-backdrop text-white"
+      >
+        <div className="page-container grid grid-cols-1 items-center gap-10 pt-12 pb-10 md:pt-16 lg:grid-cols-12 lg:gap-6 lg:pt-14 lg:pb-12">
+          <div className="animate-rise lg:col-span-5">
+            <p className="kicker text-lime">Ethiopia Green Opportunity Exchange</p>
+            <h1
+              id="hero-title"
+              className="mt-5 font-display text-display-2xl font-semibold text-white"
+            >
+              Restoration you can <span className="text-lime">follow.</span>
+            </h1>
+            <p className="mt-7 max-w-md text-lede text-mint">
+              Explore environmental projects across Ethiopia, see exactly where the work happens,
+              and follow every tree from planting to its latest check-up.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link
+                href={MAP_VIEW_HREF}
+                className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-lime px-6 text-[0.9375rem] font-semibold text-canopy-950 transition-all duration-200 hover:bg-white"
+              >
+                <MapIcon aria-hidden="true" className="size-4" />
+                Explore the map
+              </Link>
+              <Link
+                href="/projects"
+                className="inline-flex h-12 items-center rounded-full border border-white/20 px-6 text-[0.9375rem] font-semibold text-white transition-colors duration-200 hover:border-white/50 hover:bg-white/[0.04]"
+              >
+                Browse projects
+              </Link>
+            </div>
+          </div>
+          <div className="animate-rise [animation-delay:120ms] lg:col-span-7 lg:-mr-8">
+            <HeroAtlas projects={projects} initialSlug={HOME_FEATURES.leadProjectSlug} />
+          </div>
+        </div>
+      </section>
+
+      {/* Projects */}
+      <section aria-labelledby="on-the-ground" className="py-20 md:py-28">
+        <div className="page-container">
+          <SectionHeading
+            id="on-the-ground"
+            kicker="On the ground"
+            title={
+              <>
+                {countWord(projects.length)} initiatives.
+                <br />
+                One shared record.
+              </>
+            }
+            lede={`From highland reforestation to a solar-powered nursery in Afar, ${projects.length} projects across ${regionCount} regions keep the same record: where they are, what stage they have reached and what has changed.`}
+          />
+          <ul className="mt-12 grid gap-5 sm:grid-cols-2 md:mt-16 xl:grid-cols-4">
+            {featured.map((project) => (
+              <li key={project.id} className="flex">
+                <ProjectCard project={project} className="w-full" />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10 flex justify-center">
+            <Link
+              href="/projects"
+              className="group inline-flex h-12 items-center gap-2 rounded-full bg-cloud px-6 text-[0.9375rem] font-semibold text-ink transition-colors hover:bg-cloud-strong"
+            >
+              View all {projects.length} projects
+              <ArrowRight
+                aria-hidden="true"
+                className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+              />
             </Link>
           </div>
         </div>
+      </section>
 
-        <figure className="lg:col-span-6">
-          <div className="rounded-panel border border-rule bg-paper-raised/70 p-4 sm:p-6">
-            <div className="flex items-center justify-between gap-3">
-              <p className="eyebrow text-ink-muted">Sample projects</p>
-              <IllustrativeTag label="Illustrative" />
+      {/* Tree identity */}
+      {recordTree && (
+        <section
+          id="tree-identity"
+          aria-labelledby="tree-identity-title"
+          className="scroll-mt-16 bg-cloud py-20 md:py-28"
+        >
+          <div className="page-container grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-6">
+              <p className="kicker text-lime-ink">Tree identity</p>
+              <h2
+                id="tree-identity-title"
+                className="mt-3 font-display text-display-lg font-semibold text-ink"
+              >
+                Every tree carries its own story.
+              </h2>
+              <p className="mt-6 max-w-lg text-lede text-ink-soft">
+                Each tree has a permanent ID and a QR tag. Scan it in the field, or look it up
+                online, to see where it grows, who planted it and how it has done at every visit.
+              </p>
+              <ol className="mt-10 max-w-lg border-t border-line-strong">
+                {TREE_STEPS.map(({ icon: Icon, title, detail }, index) => (
+                  <li
+                    key={title}
+                    className="grid grid-cols-[3rem_1fr] gap-x-2 border-b border-line-strong py-5"
+                  >
+                    <span className="flex size-9 items-center justify-center rounded-xl bg-white text-canopy-600 shadow-soft">
+                      <Icon aria-hidden="true" className="size-[1.125rem]" />
+                    </span>
+                    <div>
+                      <p className="font-semibold text-ink">
+                        <span className="mr-2 font-mono text-xs text-ink-muted">0{index + 1}</span>
+                        {title}
+                      </p>
+                      <p className="mt-1 text-[0.9375rem] text-ink-soft">{detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
-            <EthiopiaOutline
-              className="mx-auto mt-3 max-w-[30rem]"
-              points={projects.map((p) => ({
-                id: p.id,
-                label: `${p.name} (${p.region})`,
-                latitude: p.latitude,
-                longitude: p.longitude,
-                status: p.status,
-              }))}
-            />
-            <OutlineLegend className="mt-4" />
+            <div className="lg:col-span-6 xl:col-span-5 xl:col-start-8">
+              <TreeRecordExcerpt tree={recordTree} />
+            </div>
           </div>
-          <figcaption className="mt-3 text-sm text-ink-muted">
-            {projects.length} sample projects in {regions.size} regions. Points are approximate.
-            Outline: Natural Earth (public domain).
-          </figcaption>
-        </figure>
-      </div>
-    </section>
+        </section>
+      )}
+
+      {/* Categories */}
+      <section aria-labelledby="kinds-of-work" className="py-20 md:py-28">
+        <div className="page-container">
+          <SectionHeading
+            id="kinds-of-work"
+            kicker="Kinds of work"
+            title="Find work by what it does."
+            lede="Projects are grouped by what they change on the ground. Choose a category to see its projects."
+          />
+          <ul className="mt-12 grid grid-cols-2 gap-3 md:mt-16 md:grid-cols-3 md:gap-4 xl:grid-cols-6">
+            {PROJECT_CATEGORIES.map((category) => {
+              const Icon = CATEGORY_ICON[category];
+              const count = projects.filter((project) => project.category === category).length;
+              const href = `/projects${projectFiltersToQueryString({ category })}` as Route;
+              return (
+                <li key={category} className="flex">
+                  <Link
+                    href={href}
+                    className="group flex min-h-44 w-full flex-col justify-between rounded-card bg-cloud p-5 transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:bg-canopy-900 motion-reduce:hover:translate-y-0"
+                  >
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-white text-canopy-600 transition-colors duration-300 group-hover:bg-white/10 group-hover:text-lime">
+                      <Icon aria-hidden="true" className="size-5" />
+                    </span>
+                    <span>
+                      <span className="block font-semibold text-ink transition-colors duration-300 group-hover:text-white">
+                        {PROJECT_CATEGORY_INFO[category].label}
+                      </span>
+                      <span className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-ink-muted transition-colors duration-300 group-hover:text-mint">
+                        {count} {count === 1 ? "project" : "projects"}
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="size-3.5 transition-transform duration-300 group-hover:translate-x-1"
+                        />
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      {/* Closing call to action */}
+      <section aria-labelledby="map-cta" className="page-container pb-20 md:pb-28">
+        <div className="on-dark relative overflow-hidden rounded-[2rem] canopy-backdrop px-6 py-14 text-white sm:px-12 md:py-20 lg:px-16">
+          <div className="relative z-10 max-w-xl">
+            <p className="kicker text-lime">The project map</p>
+            <h2 id="map-cta" className="mt-3 font-display text-display-lg font-semibold">
+              See every project in its place.
+            </h2>
+            <p className="mt-5 text-lede text-mint">
+              Zoom across Ethiopia, filter by category, status and region, and open any project
+              straight from the map.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-6">
+              <Link
+                href={MAP_VIEW_HREF}
+                className="inline-flex h-12 items-center gap-2.5 rounded-full bg-lime px-6 text-[0.9375rem] font-semibold text-canopy-950 transition-colors duration-200 hover:bg-white"
+              >
+                <MapIcon aria-hidden="true" className="size-4" />
+                Open the map
+              </Link>
+              <ArrowLink href="/about" tone="dark">
+                Our mission
+              </ArrowLink>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

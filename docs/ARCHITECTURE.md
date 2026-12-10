@@ -53,11 +53,11 @@ Each entry records the decision, the alternatives considered, the reason, and th
 - **Coherence:** `seed-data.test.ts` enforces the story rules: planned projects have no trees; trees lie within 5 km of their project and in the same region; histories start at planting, are chronological and end in the tree's current status; status changes match observations; a lost tree never recovers.
 - **Commands:** `db:setup` is idempotent and non-destructive (it runs before `npm run dev`); `db:reset` is the explicit destructive reset.
 
-### D-10 · Country outline: Natural Earth 1:50m, simplified, rendered as server SVG
+### D-10 · Country outline: Natural Earth 1:50m, simplified, rendered as server SVG (superseded by D-17)
 - **Data:** the 1:110m outline (59 vertices) looked blocky at hero size. The 1:50m outline (302 vertices) was simplified with Ramer–Douglas–Peucker at 0.02° to 117 vertices, 2.3 KB committed (`src/config/ethiopia-outline.json`). The extraction script is committed for reproducibility. Natural Earth is public domain; credited in the footer and About page.
 - **Rendering:** plain server-rendered SVG with a unit-tested equirectangular projection; no map library and no client JavaScript for this element.
 
-### D-11 · Design system: "field register"
+### D-11 · Design system: "field register" (superseded by D-16)
 - **Tokens:** defined once in `globals.css` (`@theme`): warm paper surfaces, green-black ink, one moss accent, sparing ochre, status hues. Every text/background pairing and control border is contrast-tested (`src/design/tokens.test.ts` reads the CSS, so changing a token re-runs the check).
 - **Type:** Newsreader (display), Hanken Grotesk (interface/body), IBM Plex Mono (IDs, coordinates, eyebrows: the specimen-tag motif). Self-hosted via `next/font`.
 - **Status:** never colour alone. Badges have an icon and a label; map points also differ by shape (planned projects are hollow).
@@ -68,3 +68,63 @@ Each entry records the decision, the alternatives considered, the reason, and th
 - **Problem:** `@libsql/client` keeps the database file handle open after `close()` on Windows until the process exits (verified: still locked after 2 s). Tests therefore cannot delete their own database file.
 - **Design:** each test file creates a uniquely named database in `data/.test/` (gitignored), and Vitest's global setup clears that folder at the start of each run. The previous run's handles have been released by then.
 - **E2E:** Playwright uses its own `data/e2e.db`, reset to the sample data before the server starts, so tests never touch the development database.
+
+### D-13 · Product language: transparency without a "prototype" frame (revised in D-19)
+- **Decision (Phase 3, at the product owner's direction):** the interface presents E-GOX as a finished product. The persistent "Prototype" strip, "demo" wording and placeholder section pages were removed. This supersedes the strip described in D-11.
+- **How honesty is kept:** every record and every figure built from records carries a quiet source line, "Source · Illustrative dataset", linking to the Data methodology on the About page. The footer states on every page that records are illustrative, not verified, and that E-GOX is independent of any government or institution. Coordinates are always marked approximate. An e2e test fails if any page says "prototype", "demo" or "coming soon".
+- **Navigation shows only built sections.** A section is added to `PRIMARY_NAV` (and to the home page) in the same change that builds it, so no link leads to an unfinished page. After Phase 3 the navigation is Projects and About.
+
+### D-14 · Project discovery: filters live in the URL (controls revised in D-18)
+- `/projects` reads `q`, `category`, `status` and `region` from the URL. Parsing is forgiving: unknown values are dropped rather than producing an error (`src/domain/project-filters.ts`, unit-tested).
+- The filter form is a plain GET form, so it works without JavaScript (tested with JavaScript disabled). With JavaScript, choices apply immediately: choosing an option pushes a history entry (Back restores it), while search typing replaces the entry after a 350 ms pause. The URL is the single source of truth; inputs re-sync when it changes.
+- A choice made before hydration (slow connections) is detected on mount and applied.
+- Facet counts show how many projects each option would leave, given the other active filters.
+- Search uses SQL `LIKE` with escaped wildcards across name, summary, locality and region; adequate for this scale and covered by integration tests.
+
+### D-15 · Imagery: locator plates instead of photography (still current, restyled in D-16)
+- No real photographs exist for fictional projects, and stock photos of real places would imply real sites. Each project therefore gets a **locator plate**: the country outline with its site marked by survey cross-hairs. It is generated from the record, so it is always accurate to the data, and it carries information.
+- The home page register is the same outline with one HTML link per project (focusable, 24 px targets, labelled on hover and focus). Every project is also reachable from the directory, so the figure is never the only path.
+
+### D-16 · Design system: "Living Atlas" on shadcn/ui
+- **Decision (redesign, approved direction B):** a deep canopy-green and lime identity replaces the paper "field register". Tokens live once in `globals.css` (`@theme`), including status colours for light and dark surfaces; every text pairing, control border, marker colour and the focus ring is contrast-tested in `src/design/tokens.test.ts`.
+- **Type:** Bricolage Grotesque (display), Geist (interface), Geist Mono (identifiers and coordinates), self-hosted with `next/font`.
+- **Components:** shadcn/ui (Radix primitives) for the button and dropdown menu only, restyled to the brand rather than the default look. Unused generated components were removed.
+- **Motion:** CSS for small transitions; Motion (`motion/react`) only where it adds meaning: map cards entering and leaving, list results arriving. Everything respects `prefers-reduced-motion`.
+
+### D-17 · Geography: OpenStreetMap boundaries, built locally
+- **Options checked:**
+  - OCHA COD-AB (CC BY 3.0 IGO) still has 13 regions, from before the 2023 split.
+  - geoBoundaries' licence differs between releases.
+  - Natural Earth has no current regions.
+  - OpenStreetMap (ODbL) has all 14 current regions, matching `ETHIOPIA_REGIONS` exactly.
+- **Decision:** regions come from OpenStreetMap (`admin_level=4`). The national outline is built from the regions, not downloaded separately. `scripts/build-ethiopia-geo.mts` simplifies each shared border way once, before rings are assembled, so neighbouring regions never gap or overlap. The script writes two files:
+  - `public/geo/ethiopia-admin.geojson` (about 240 KB), loaded by the interactive map;
+  - `src/config/ethiopia-geo.json` (about 90 KB), used by the server-rendered SVG atlas.
+
+  Lakes and rivers come from Natural Earth 1:10m (public domain).
+- **Attribution:** "© OpenStreetMap contributors", shown on the map and under About → Maps and credits. No raw dataset URLs appear in the visitor interface.
+- **Zones and woredas:**
+  - zones (`admin_level=5`) are supported by the build script and the map, but the source download did not complete, so this release ships without them;
+  - woredas are not used, because OpenStreetMap coverage is incomplete (about 150 of 1,000+).
+- **Accuracy guard:** `src/config/ethiopia-geo.test.ts` checks that every project and tree lies inside the region it names. It found one tree 300 m outside Addis Ababa, which was corrected.
+
+### D-18 · Interactive map: MapLibre GL JS
+- **Why not Leaflet:** Leaflet is smaller and simpler, but styles raster tiles only, and OpenStreetMap's own tile servers are not for production use.
+- **Why MapLibre:**
+  - BSD-licensed;
+  - GPU-rendered vector maps with smooth fractional zoom;
+  - feature-state styling for hover and selection;
+  - draws local GeoJSON with no base map at all.
+- **Base map:** OpenFreeMap (OpenMapTiles schema, no API key), restyled toward the brand. Its own administrative lines are hidden in favour of the OpenStreetMap boundaries from D-17.
+- **Fallbacks:**
+  - If the base map does not load within 8 s, the map continues on a plain background with E-GOX's own layers.
+  - If WebGL is unavailable, the static SVG atlas is shown with focusable markers.
+  - The project list is always available.
+- **Synchronisation:** list and map share the selected and hovered project. Selecting a project highlights its marker and region and pans the map to it.
+- **Directory controls:** `?view=split|list|map` lives in the URL beside the filters. Filters are dropdown menus; with JavaScript disabled, search still works as a plain GET form.
+
+### D-19 · Product language: no disclaimers in the interface
+- At the product owner's direction, the interface carries no "illustrative", "sample", "not verified" or "independent of any government" wording, and coordinates are not marked approximate. Data provenance is documented here and in the README. An e2e test fails if any page uses that language.
+- The footer carries "© 2026 E-GOX. All rights reserved." (the year is computed at build time).
+- Data credits appear only under About → Maps and credits.
+

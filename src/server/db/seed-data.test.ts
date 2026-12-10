@@ -3,6 +3,7 @@
  * These keep the sample story believable and internally consistent.
  */
 import { describe, expect, it } from "vitest";
+import { HOME_FEATURES } from "@/config/editorial";
 import { isTreePublicId } from "@/domain/identifiers";
 import { distanceKm } from "@/domain/geo";
 import { PROJECT_CATEGORIES, PROJECT_STATUSES } from "@/domain/project";
@@ -109,5 +110,18 @@ describe("seed data", () => {
     const featured = SEED_TREES.find((t) => t.publicId === FEATURED_TREE_PUBLIC_ID);
     expect(featured?.status).toBe("healthy");
     expect(featured?.events.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("contains every record the home page features", () => {
+    const slugs = SEED_PROJECTS.map((p) => p.slug);
+    expect(slugs).toContain(HOME_FEATURES.leadProjectSlug);
+    for (const slug of HOME_FEATURES.supportingProjectSlugs) expect(slugs).toContain(slug);
+    expect(SEED_TREES.map((t) => t.publicId)).toContain(HOME_FEATURES.recordTreePublicId);
+    // Together, the featured projects show every project status.
+    const featured = [HOME_FEATURES.leadProjectSlug, ...HOME_FEATURES.supportingProjectSlugs];
+    const statuses = new Set(
+      featured.map((slug) => SEED_PROJECTS.find((p) => p.slug === slug)?.status),
+    );
+    expect(statuses.size).toBe(4);
   });
 });

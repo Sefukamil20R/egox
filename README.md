@@ -14,7 +14,7 @@ A web-first climate platform for discovering environmental initiatives, explorin
 
 ## Project status
 
-Phases 1–2 are complete: toolchain, design system, application shell, domain model, database and coherent sample data.
+Phases 1–3 are complete: toolchain, design system, domain model and database, the home page and project discovery (directory with search and filters, and project records).
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Zod · Drizzle ORM + libSQL (SQLite) · Vitest · Playwright.
 
@@ -60,15 +60,21 @@ All variables are documented in [`.env.example`](.env.example), which contains p
 | `ADMIN_PASSCODE`, `SESSION_SECRET` | Admin disabled (fails closed). It needs a passcode of 12+ characters and a secret of 32+ characters. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Assistant runs in labelled retrieval-only mode (no AI generation) |
 | `TRUST_PROXY` | `false`: proxy IP headers are ignored |
-| `MAP_TILE_URL` | OpenStreetMap standard tiles |
+| `MAP_STYLE_URL` | OpenFreeMap "positron" vector style (no key). If it cannot load, the map still draws Ethiopia's boundaries and projects from local data. |
 
 Secrets stay server-side and must never be committed.
 
+## Geography and credits
+
+- Regional boundaries and the national outline: OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0. They are built into `public/geo/ethiopia-admin.geojson` and `src/config/ethiopia-geo.json` by `scripts/build-ethiopia-geo.mts` (see ARCHITECTURE D-17).
+- Lakes and rivers: Natural Earth 1:10m, public domain.
+- Base map: OpenFreeMap (OpenMapTiles schema, OpenStreetMap data). MapLibre shows its attribution on the map.
+- Visitor-facing credits are on About → Maps and credits.
+
 ## Data and trust
 
-- Sample projects and tree records must be labelled illustrative.
-- Contributors must be fictional.
-- Coordinates must be described as approximate sample locations.
+- All projects, trees, contributors and monitoring visits are fictional sample records. This is stated here and in `docs/ARCHITECTURE.md`, not in the visitor interface (D-19).
+- Contributors are fictional. Coordinates are placed inside the stated region; `src/config/ethiopia-geo.test.ts` enforces this.
 - Monitoring events are sample history, not verified field observations.
 - Do not invent source citations, impact claims, or institutional endorsements.
 - Assistant responses should cite the curated sample knowledge base and acknowledge insufficient context.

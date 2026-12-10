@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DATABASE_URL,
-  DEFAULT_MAP_TILE_URL,
+  DEFAULT_MAP_STYLE_URL,
   DEV_DEFAULT_BASE_URL,
   EnvValidationError,
   describeEnv,
@@ -20,7 +20,7 @@ describe("parseEnv", () => {
     expect(env.admin).toEqual({ enabled: false, reason: "ADMIN_PASSCODE is not set" });
     expect(env.gemini).toEqual({ configured: false, reason: "GEMINI_API_KEY is not set" });
     expect(env.trustProxy).toBe(false);
-    expect(env.mapTileUrl).toBe(DEFAULT_MAP_TILE_URL);
+    expect(env.mapStyleUrl).toBe(DEFAULT_MAP_STYLE_URL);
   });
 
   it("treats blank values from .env files as unset", () => {
@@ -30,7 +30,7 @@ describe("parseEnv", () => {
       DATABASE_URL: "  ",
       ADMIN_PASSCODE: "",
       TRUST_PROXY: "",
-      MAP_TILE_URL: "",
+      MAP_STYLE_URL: "",
     });
 
     expect(env.appBaseUrl?.source).toBe("development-default");
@@ -107,15 +107,13 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ TRUST_PROXY: "yes" })).toThrow(EnvValidationError);
   });
 
-  it("requires tile URLs to be https with z/x/y placeholders", () => {
-    const custom = "https://tiles.example/{z}/{x}/{y}.png";
-    expect(parseEnv({ MAP_TILE_URL: custom }).mapTileUrl).toBe(custom);
-    expect(() => parseEnv({ MAP_TILE_URL: "https://tiles.example/tile.png" })).toThrow(
+  it("requires the map style URL to be absolute https", () => {
+    const custom = "https://maps.example/styles/brand.json";
+    expect(parseEnv({ MAP_STYLE_URL: custom }).mapStyleUrl).toBe(custom);
+    expect(() => parseEnv({ MAP_STYLE_URL: "http://maps.example/style.json" })).toThrow(
       EnvValidationError,
     );
-    expect(() => parseEnv({ MAP_TILE_URL: "http://tiles.example/{z}/{x}/{y}.png" })).toThrow(
-      EnvValidationError,
-    );
+    expect(() => parseEnv({ MAP_STYLE_URL: "/style.json" })).toThrow(EnvValidationError);
   });
 
   it("rejects an unknown NODE_ENV", () => {

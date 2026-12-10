@@ -3,18 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PRIMARY_NAV } from "@/config/navigation";
-import { cx } from "@/lib/cx";
+import { cn } from "@/lib/utils";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /** Desktop navigation (md and up). The current section is marked with aria-current. */
-export function DesktopNav() {
+export function DesktopNav({ tone }: { tone: "light" | "dark" }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="hidden md:block">
-      <ul className="flex items-center gap-1">
+    <nav aria-label="Main" className="absolute left-1/2 hidden -translate-x-1/2 md:block">
+      <ul
+        className={cn(
+          "flex items-center gap-1 rounded-full p-1",
+          tone === "dark" ? "bg-white/[0.04]" : "bg-cloud",
+        )}
+      >
         {PRIMARY_NAV.map((item) => {
           const active = isActive(pathname, item.href);
           return (
@@ -22,12 +27,15 @@ export function DesktopNav() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={cx(
-                  "relative flex h-16 items-center px-3 text-[0.9375rem] font-medium transition-colors",
-                  "after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:origin-left after:bg-moss-700 after:transition-transform after:duration-200 after:ease-[var(--ease-out-soft)]",
-                  active
-                    ? "text-ink after:scale-x-100"
-                    : "text-ink-soft after:scale-x-0 hover:text-ink hover:after:scale-x-100 hover:after:bg-rule-strong",
+                className={cn(
+                  "flex h-9 items-center rounded-full px-4 text-[0.9375rem] font-medium transition-all duration-200",
+                  tone === "dark"
+                    ? active
+                      ? "bg-white/[0.12] text-white"
+                      : "text-mint hover:text-white"
+                    : active
+                      ? "bg-white text-ink shadow-soft"
+                      : "text-ink-soft hover:text-ink",
                 )}
               >
                 {item.label}

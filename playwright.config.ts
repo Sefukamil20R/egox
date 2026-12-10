@@ -14,7 +14,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // One production server serves every worker; more workers than this only
+  // measure how fast a laptop can render pages in parallel, not app behaviour.
+  workers: process.env.CI ? 2 : 4,
   reporter: process.env.CI ? "github" : "list",
+  // Pages with a WebGL map render more slowly while four workers share one server.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",

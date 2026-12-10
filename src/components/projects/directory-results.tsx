@@ -1,0 +1,326 @@
+"use client";
+
+import { ArrowUpRight, List, LocateFixed, Map as MapIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
+import { useRef, useState } from "react";
+import type { AtlasProject } from "@/components/geo/hero-atlas";
+import { ProjectMap } from "@/components/geo/project-map";
+import { ProjectLocator } from "@/components/geo/project-locator";
+import { ProjectCard } from "@/components/projects/project-card";
+import { CategoryLabel } from "@/components/ui/category-label";
+import { ProjectStatusBadge } from "@/components/ui/status-badge";
+import { formatCalendarDate } from "@/domain/calendar-date";
+import { type DirectoryView, withDirectoryView } from "@/domain/directory-view";
+import { treeCountLabel } from "@/domain/project-copy";
+import type { ProjectSummary } from "@/domain/records";
+import { cn } from "@/lib/utils";
+import { projectHref } from "./links";
+
+/**
+ * Results in the chosen layout. In the split and map views the list and the
+ * map share one selection: hovering a row lights its marker, choosing a marker
+ * scrolls its row into view.
+ */
+export function DirectoryResults({
+  projects,
+  view,
+  filterQuery,
+  focusRegion = null,
+  mapStyleUrl,
+  emptyState,
+}: {
+  projects: ProjectSummary[];
+  view: DirectoryView;
+  /** The current filter query string, used to build view links. */
+  filterQuery: string;
+  /** The region filter, highlighted on the map. */
+  focusRegion?: string | null;
+  mapStyleUrl: string;
+  emptyState: React.ReactNode;
+}) {
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
+  const rowRefs = useRef(new Map<string, HTMLElement>());
+  const router = useRouter();
+  const reduceMotion = useReducedMotion();
+  const enter = (index: number) =>
+    reduceMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 12 },
+          animate: { opacity: 1, y: 0 },
+          transition: {
+            duration: 0.35,
+            delay: Math.min(index, 8) * 0.04,
+            ease: [0.22, 1, 0.36, 1] as const,
+          },
+        };
+
+  // A selection that the filters removed is dropped.
+  const visibleSelected = projects.some((project) => project.slug === selectedSlug)
+    ? selectedSlug
+    : null;
+
+  function selectFromMap(slug: string | null) {
+    setSelectedSlug(slug);
+    if (slug) {
+      rowRefs.current.get(slug)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  const mapHref = `/projects${withDirectoryView(filterQuery, "map")}` as Route;
+  const listHref = `/projects${withDirectoryView(filterQuery, "list")}` as Route;
+
+  if (projects.length === 0) return <>{emptyState}</>;
+
+  if (view === "list") {
+    return (
+      <>
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {projects.map((project, index) => (
+            <motion.li key={project.id} {...enter(index)} className="flex">
+              <ProjectCard project={project} className="w-full" />
+            </motion.li>
+          ))}
+        </ul>
+        <FloatingSwitch href={mapHref} label="Show map" icon="map" />
+      </>
+    );
+  }
+
+  const map = (
+    <ProjectMap
+      projects={projects as AtlasProject[]}
+      selectedSlug={visibleSelected}
+      hoveredSlug={hoveredSlug}
+      onSelect={selectFromMap}
+      onHover={setHoveredSlug}
+      focusRegion={focusRegion}
+      styleUrl={mapStyleUrl}
+      insetLeft={view === "map" ? 384 : 0}
+      className="h-full w-full"
+    />
+  );
+
+  if (view === "map") {
+    return (
+      <div className="relative">
+        <div className="h-[calc(100dvh-11rem)] min-h-[32rem] overflow-hidden rounded-card border border-line lg:h-[calc(100dvh-12.5rem)]">
+          {map}
+        </div>
+        <aside
+          aria-label="Projects on the map"
+          className="absolute top-3 bottom-3 left-3 z-10 hidden w-[22rem] flex-col overflow-hidden rounded-2xl border border-line bg-white/95 shadow-float backdrop-blur lg:flex"
+        >
+          <p className="border-b border-line px-4 py-3 text-sm text-ink-muted">
+            <strong className="font-semibold text-ink">{projects.length}</strong>{" "}
+            {projects.length === 1 ? "project" : "projects"}
+          </p>
+          <ul className="flex-1 space-y-1 overflow-y-auto p-2">
+            {projects.map((project) => (
+              <li
+                key={project.id}
+                ref={(node) => {
+                  if (node) rowRefs.current.set(project.slug, node);
+                  else rowRefs.current.delete(project.slug);
+                }}
+              >
+                <CompactRow
+                  project={project}
+                  active={project.slug === visibleSelected || project.slug === hoveredSlug}
+                  onLocate={() => setSelectedSlug(project.slug)}
+                  onHover={setHoveredSlug}
+                />
+              </li>
+            ))}
+          </ul>
+        </aside>
+        <FloatingSwitch href={listHref} label="Show list" icon="list" />
+      </div>
+    );
+  }
+
+  // Split: list beside a sticky map (map hidden below lg; a floating button opens it).
+  return (
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
+      <ul className="space-y-2 lg:col-span-7">
+        {projects.map((project, index) => (
+          <motion.li
+            key={project.id}
+            {...enter(index)}
+            ref={(node) => {
+              if (node) rowRefs.current.set(project.slug, node);
+              else rowRefs.current.delete(project.slug);
+            }}
+            className="scroll-mt-40"
+          >
+            <ProjectRow
+              project={project}
+              active={project.slug === visibleSelected || project.slug === hoveredSlug}
+              onLocate={() => setSelectedSlug(project.slug)}
+              onHover={setHoveredSlug}
+            />
+          </motion.li>
+        ))}
+      </ul>
+      <div className="hidden lg:col-span-5 lg:block">
+        <div className="sticky top-[10.5rem] h-[calc(100dvh-12rem)] min-h-[30rem] overflow-hidden rounded-card border border-line">
+          {map}
+        </div>
+      </div>
+      <FloatingSwitch
+        href={mapHref}
+        label="Show map"
+        icon="map"
+        onClick={() => router.prefetch(mapHref)}
+      />
+    </div>
+  );
+}
+
+function ProjectRow({
+  project,
+  active,
+  onLocate,
+  onHover,
+}: {
+  project: ProjectSummary;
+  active: boolean;
+  onLocate: () => void;
+  onHover: (slug: string | null) => void;
+}) {
+  return (
+    <article
+      onMouseEnter={() => onHover(project.slug)}
+      onMouseLeave={() => onHover(null)}
+      className={cn(
+        "group relative grid gap-4 rounded-card p-3 transition-colors duration-200 sm:grid-cols-[11rem_1fr] sm:gap-6 sm:p-4",
+        active ? "bg-cloud" : "hover:bg-cloud",
+        "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-canopy-600",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-6 bottom-6 -left-2.5 w-[3px] rounded-full bg-lime transition-opacity duration-200",
+          active ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <ProjectLocator
+        location={project}
+        status={project.status}
+        zoom={3.6}
+        className="aspect-[16/10] rounded-2xl sm:aspect-auto sm:h-full sm:min-h-32"
+      />
+      <div className="flex min-w-0 flex-col py-1">
+        <div className="flex items-start justify-between gap-4">
+          <p className="kicker text-ink-muted">
+            <CategoryLabel category={project.category} withIcon={false} className="text-inherit" />
+            <span aria-hidden="true"> · </span>
+            {project.region}
+          </p>
+          <ArrowUpRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-ink-muted transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
+          />
+        </div>
+        <h3 className="mt-1.5 font-display text-[1.375rem] leading-[1.15] font-semibold tracking-tight text-ink">
+          <Link
+            href={projectHref(project.slug)}
+            className="after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {project.name}
+          </Link>
+        </h3>
+        <p className="mt-2 line-clamp-2 text-[0.9375rem] leading-relaxed text-ink-soft">
+          {project.summary}
+        </p>
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-3.5">
+          <ProjectStatusBadge status={project.status} size="sm" />
+          <span className="text-[0.8125rem] text-ink-muted">
+            {treeCountLabel(project, project.treeCount)}
+            {project.startDate && <> · since {formatCalendarDate(project.startDate, "month")}</>}
+          </span>
+          <button
+            type="button"
+            onClick={onLocate}
+            className="relative z-10 ml-auto hidden h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-canopy-600 transition-colors hover:bg-white lg:inline-flex"
+          >
+            <LocateFixed aria-hidden="true" className="size-3.5" />
+            Show on map
+            <span className="sr-only">: {project.name}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function CompactRow({
+  project,
+  active,
+  onLocate,
+  onHover,
+}: {
+  project: ProjectSummary;
+  active: boolean;
+  onLocate: () => void;
+  onHover: (slug: string | null) => void;
+}) {
+  return (
+    <div
+      onMouseEnter={() => onHover(project.slug)}
+      onMouseLeave={() => onHover(null)}
+      className={cn(
+        "rounded-xl p-3 transition-colors duration-200",
+        active ? "bg-cloud" : "hover:bg-cloud",
+      )}
+    >
+      <button type="button" onClick={onLocate} className="block w-full text-left">
+        <span className="block kicker text-ink-muted">{project.region}</span>
+        <span className="mt-0.5 block leading-snug font-semibold text-ink">{project.name}</span>
+      </button>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <ProjectStatusBadge status={project.status} size="sm" />
+        <Link
+          href={projectHref(project.slug)}
+          className="text-xs font-semibold text-canopy-600 hover:text-canopy-900"
+        >
+          Open<span className="sr-only"> {project.name}</span>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** Mobile: a floating pill to switch between list and map. */
+function FloatingSwitch({
+  href,
+  label,
+  icon,
+  onClick,
+}: {
+  href: Route;
+  label: string;
+  icon: "map" | "list";
+  onClick?: () => void;
+}) {
+  const Icon = icon === "map" ? MapIcon : List;
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      onClick={onClick}
+      className={cn(
+        "fixed bottom-5 left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-canopy-900 px-5 text-sm font-semibold text-white shadow-float transition-all duration-300 hover:bg-canopy-700 lg:hidden",
+        "animate-in duration-300 fade-in slide-in-from-bottom-4",
+      )}
+    >
+      <Icon aria-hidden="true" className="size-4" />
+      {label}
+    </Link>
+  );
+}

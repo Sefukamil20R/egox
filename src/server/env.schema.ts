@@ -16,7 +16,8 @@ import { z } from "zod";
 
 export const DEV_DEFAULT_BASE_URL = "http://localhost:3000";
 export const DEFAULT_DATABASE_URL = "file:./data/egox.db";
-export const DEFAULT_MAP_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+/** OpenFreeMap vector style (OpenStreetMap data, no API key). */
+export const DEFAULT_MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 export const MIN_ADMIN_PASSCODE_LENGTH = 12;
 export const MIN_SESSION_SECRET_LENGTH = 32;
 
@@ -46,15 +47,12 @@ const baseUrl = z.preprocess(
     .optional(),
 );
 
-const tileUrl = z.preprocess(
+/** A MapLibre style document. Public by design: it is sent to the browser. */
+const styleUrl = z.preprocess(
   blankToUndefined,
   z
     .url({ protocol: /^https$/, error: "must be an absolute https URL" })
-    .refine((value) => ["{z}", "{x}", "{y}"].every((token) => decodeURI(value).includes(token)), {
-      message: "must contain the {z}, {x} and {y} placeholders",
-    })
-    .transform((value) => decodeURI(value))
-    .default(DEFAULT_MAP_TILE_URL),
+    .default(DEFAULT_MAP_STYLE_URL),
 );
 
 const rawEnvSchema = z.object({
@@ -76,7 +74,7 @@ const rawEnvSchema = z.object({
       .default("false")
       .transform((value) => value === "true"),
   ),
-  MAP_TILE_URL: tileUrl,
+  MAP_STYLE_URL: styleUrl,
 });
 
 export type AppBaseUrl = {
@@ -99,7 +97,7 @@ export type ServerEnv = {
   admin: AdminConfig;
   gemini: GeminiConfig;
   trustProxy: boolean;
-  mapTileUrl: string;
+  mapStyleUrl: string;
 };
 
 export class EnvValidationError extends Error {
@@ -156,7 +154,7 @@ export function parseEnv(raw: Record<string, string | undefined>): ServerEnv {
     admin: resolveAdmin(env.ADMIN_PASSCODE, env.SESSION_SECRET),
     gemini: resolveGemini(env.GEMINI_API_KEY, env.GEMINI_MODEL),
     trustProxy: env.TRUST_PROXY,
-    mapTileUrl: env.MAP_TILE_URL,
+    mapStyleUrl: env.MAP_STYLE_URL,
   };
 }
 

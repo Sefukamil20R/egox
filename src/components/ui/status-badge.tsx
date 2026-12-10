@@ -1,75 +1,114 @@
-import {
-  CalendarClock,
-  CircleCheck,
-  CirclePause,
-  CircleX,
-  Leaf,
-  type LucideIcon,
-  Shovel,
-  Sprout,
-  TriangleAlert,
-  Waypoints,
-} from "lucide-react";
 import { PROJECT_STATUS_INFO, type ProjectStatus } from "@/domain/project";
 import { TREE_STATUS_INFO, type TreeStatus } from "@/domain/tree";
-import { cx } from "@/lib/cx";
+import { cn } from "@/lib/utils";
 
 /**
- * Status is never conveyed by colour alone: every badge has an icon and a text
- * label, and each tone pairing is contrast-tested in tokens.test.ts.
+ * Status is never conveyed by colour alone: every badge has a marker and a text
+ * label, and each pairing is contrast-tested in tokens.test.ts.
  */
-type Tone = "slate" | "moss" | "lake" | "ochre" | "clay";
+type Tone = "planned" | "active" | "done" | "paused" | "lost";
 
-const toneClasses: Record<Tone, string> = {
-  slate: "bg-slate-50 text-slate-700",
-  moss: "bg-moss-50 text-moss-800",
-  lake: "bg-lake-50 text-lake-700",
-  ochre: "bg-ochre-50 text-ochre-800",
-  clay: "bg-clay-50 text-clay-700",
+const TONE_CLASSES: Record<Tone, { light: string; dark: string; dot: string; darkDot: string }> = {
+  planned: {
+    light: "bg-status-planned-soft text-status-planned",
+    dark: "bg-white/[0.08] text-white",
+    dot: "ring-2 ring-inset ring-status-planned bg-transparent",
+    darkDot: "ring-2 ring-inset ring-status-planned-bright bg-transparent",
+  },
+  active: {
+    light: "bg-status-active-soft text-status-active",
+    dark: "bg-white/[0.08] text-white",
+    dot: "bg-status-active",
+    darkDot: "bg-status-active-bright",
+  },
+  done: {
+    light: "bg-status-done-soft text-status-done",
+    dark: "bg-white/[0.08] text-white",
+    dot: "bg-status-done",
+    darkDot: "bg-status-done-bright",
+  },
+  paused: {
+    light: "bg-status-paused-soft text-status-paused",
+    dark: "bg-white/[0.08] text-white",
+    dot: "bg-status-paused",
+    darkDot: "bg-status-paused-bright",
+  },
+  lost: {
+    light: "bg-status-lost-soft text-status-lost",
+    dark: "bg-white/[0.08] text-white",
+    dot: "bg-status-lost",
+    darkDot: "bg-status-lost-soft",
+  },
 };
 
-export const PROJECT_STATUS_STYLE: Record<ProjectStatus, { tone: Tone; icon: LucideIcon }> = {
-  planned: { tone: "slate", icon: CalendarClock },
-  in_progress: { tone: "moss", icon: Waypoints },
-  completed: { tone: "lake", icon: CircleCheck },
-  paused: { tone: "ochre", icon: CirclePause },
+export const PROJECT_STATUS_TONE: Record<ProjectStatus, Tone> = {
+  planned: "planned",
+  in_progress: "active",
+  completed: "done",
+  paused: "paused",
 };
 
-export const TREE_STATUS_STYLE: Record<TreeStatus, { tone: Tone; icon: LucideIcon }> = {
-  planted: { tone: "slate", icon: Shovel },
-  establishing: { tone: "lake", icon: Sprout },
-  healthy: { tone: "moss", icon: Leaf },
-  needs_attention: { tone: "ochre", icon: TriangleAlert },
-  lost: { tone: "clay", icon: CircleX },
+export const TREE_STATUS_TONE: Record<TreeStatus, Tone> = {
+  planted: "planned",
+  establishing: "done",
+  healthy: "active",
+  needs_attention: "paused",
+  lost: "lost",
 };
+
+/** Map-marker colours by project status, as CSS custom properties. */
+export const PROJECT_STATUS_COLOR: Record<ProjectStatus, { light: string; dark: string }> = {
+  planned: { light: "var(--color-status-planned)", dark: "var(--color-status-planned-bright)" },
+  in_progress: { light: "var(--color-status-active)", dark: "var(--color-status-active-bright)" },
+  completed: { light: "var(--color-status-done)", dark: "var(--color-status-done-bright)" },
+  paused: { light: "var(--color-status-paused)", dark: "var(--color-status-paused-bright)" },
+};
+
+export function StatusDot({
+  tone,
+  surface = "light",
+  className,
+}: {
+  tone: Tone;
+  surface?: "light" | "dark";
+  className?: string;
+}) {
+  const classes = TONE_CLASSES[tone];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-block size-2 shrink-0 rounded-full",
+        surface === "dark" ? classes.darkDot : classes.dot,
+        className,
+      )}
+    />
+  );
+}
 
 function Badge({
   tone,
-  icon: Icon,
   label,
   description,
   size = "md",
+  surface = "light",
 }: {
   tone: Tone;
-  icon: LucideIcon;
   label: string;
   description: string;
   size?: "sm" | "md";
+  surface?: "light" | "dark";
 }) {
   return (
     <span
       title={description}
-      className={cx(
-        "inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap",
-        size === "md" ? "px-2.5 py-1 text-[0.8125rem]" : "px-2 py-0.5 text-xs",
-        toneClasses[tone],
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap",
+        size === "md" ? "h-7 px-3 text-[0.8125rem]" : "h-6 px-2.5 text-xs",
+        surface === "dark" ? TONE_CLASSES[tone].dark : TONE_CLASSES[tone].light,
       )}
     >
-      <Icon
-        aria-hidden="true"
-        className={size === "md" ? "size-3.5" : "size-3"}
-        strokeWidth={2.25}
-      />
+      <StatusDot tone={tone} surface={surface} />
       {label}
     </span>
   );
@@ -78,13 +117,37 @@ function Badge({
 export function ProjectStatusBadge({
   status,
   size,
+  surface,
 }: {
   status: ProjectStatus;
   size?: "sm" | "md";
+  surface?: "light" | "dark";
 }) {
-  return <Badge {...PROJECT_STATUS_STYLE[status]} {...PROJECT_STATUS_INFO[status]} size={size} />;
+  return (
+    <Badge
+      tone={PROJECT_STATUS_TONE[status]}
+      {...PROJECT_STATUS_INFO[status]}
+      size={size}
+      surface={surface}
+    />
+  );
 }
 
-export function TreeStatusBadge({ status, size }: { status: TreeStatus; size?: "sm" | "md" }) {
-  return <Badge {...TREE_STATUS_STYLE[status]} {...TREE_STATUS_INFO[status]} size={size} />;
+export function TreeStatusBadge({
+  status,
+  size,
+  surface,
+}: {
+  status: TreeStatus;
+  size?: "sm" | "md";
+  surface?: "light" | "dark";
+}) {
+  return (
+    <Badge
+      tone={TREE_STATUS_TONE[status]}
+      {...TREE_STATUS_INFO[status]}
+      size={size}
+      surface={surface}
+    />
+  );
 }

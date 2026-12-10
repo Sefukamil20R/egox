@@ -28,25 +28,33 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 const TEXT_PAIRS: [foreground: string, background: string][] = [
-  ["ink", "paper"],
-  ["ink-soft", "paper"],
-  ["ink-muted", "paper"],
-  ["ink-muted", "paper-raised"],
-  ["ink-muted", "paper-sunken"],
-  ["ink-soft", "paper-sunken"],
-  ["moss-700", "paper"],
-  ["moss-700", "paper-raised"],
-  ["paper-raised", "moss-700"],
-  ["paper", "moss-800"],
-  ["moss-800", "moss-50"],
-  ["ochre-800", "ochre-50"],
-  ["clay-700", "clay-50"],
-  ["lake-700", "lake-50"],
-  ["slate-700", "slate-50"],
-  ["paper", "ink"],
-  ["mist", "ink"],
-  ["ochre-400", "ink"],
-  ["moss-100", "ink"],
+  // Light product surfaces
+  ["ink", "white"],
+  ["ink-soft", "white"],
+  ["ink-muted", "white"],
+  ["ink-soft", "cloud"],
+  ["ink-muted", "cloud"],
+  ["ink-muted", "cloud-strong"],
+  ["lime-ink", "white"],
+  ["lime-ink", "lime-soft"],
+  ["canopy-600", "white"],
+  ["white", "canopy-900"],
+  ["canopy-950", "lime"],
+  // Status badges (soft fill + strong text)
+  ["status-planned", "status-planned-soft"],
+  ["status-active", "status-active-soft"],
+  ["status-done", "status-done-soft"],
+  ["status-paused", "status-paused-soft"],
+  ["status-lost", "status-lost-soft"],
+  // Dark canopy surfaces
+  ["white", "canopy-950"],
+  ["mint", "canopy-950"],
+  ["mint", "canopy-900"],
+  ["mint", "canopy-800"],
+  ["mint-muted", "canopy-950"],
+  ["mint-muted", "canopy-900"],
+  ["lime", "canopy-950"],
+  ["lime", "canopy-900"],
 ];
 
 describe("design tokens", () => {
@@ -54,19 +62,31 @@ describe("design tokens", () => {
     expect(contrastRatio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(["paper", "paper-raised", "paper-sunken"])(
-    "control borders meet the 3:1 non-text minimum on %s",
-    (surface) => {
-      expect(contrastRatio(token("control"), token(surface))).toBeGreaterThanOrEqual(3);
-    },
-  );
+  it.each(["white", "cloud"])("control borders meet the 3:1 non-text minimum on %s", (surface) => {
+    expect(contrastRatio(token("control"), token(surface))).toBeGreaterThanOrEqual(3);
+  });
 
-  it("the focus ring meets 3:1 against every surface", () => {
-    for (const surface of ["paper", "paper-raised", "paper-sunken"]) {
-      expect(contrastRatio(token("moss-700"), token(surface))).toBeGreaterThanOrEqual(3);
+  it("status markers on dark maps meet 3:1 against the canopy", () => {
+    for (const status of ["planned", "active", "done", "paused"]) {
+      expect(
+        contrastRatio(token(`status-${status}-bright`), token("canopy-950")),
+      ).toBeGreaterThanOrEqual(3);
     }
   });
 
-  // `rule` and `rule-strong` are decorative separators, never the only way a
+  it("status markers on light maps meet 3:1 against white", () => {
+    for (const status of ["planned", "active", "done", "paused"]) {
+      expect(contrastRatio(token(`status-${status}`), token("white"))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("the focus ring meets 3:1 on light surfaces, and lime on dark", () => {
+    for (const surface of ["white", "cloud"]) {
+      expect(contrastRatio(token("canopy-600"), token(surface))).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrastRatio(token("lime"), token("canopy-950"))).toBeGreaterThanOrEqual(3);
+  });
+
+  // `line` and `line-strong` are decorative separators, never the only way a
   // control or state is identified, so they are exempt from 1.4.11.
 });

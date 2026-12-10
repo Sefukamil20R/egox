@@ -1,7 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PUBLIC_PAGES = ["/", "/projects", "/map", "/trees", "/assistant", "/about"] as const;
+const PUBLIC_PAGES = [
+  "/",
+  "/projects",
+  "/projects?category=agroforestry&status=in_progress",
+  "/projects?q=no-such-place",
+  "/projects?view=list",
+  "/projects?view=map",
+  "/projects/entoto-ridge-native-canopy",
+  "/projects/lake-tana-shoreline-buffer",
+  "/about",
+] as const;
 
 function collectErrors(page: Page) {
   const errors: string[] = [];
@@ -22,12 +32,12 @@ test.describe("application shell", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByRole("banner")).toBeVisible();
       await expect(page.getByRole("contentinfo")).toBeVisible();
-      // The provenance notice is on every page.
-      await expect(page.getByText("Prototype.", { exact: true })).toBeVisible();
       expect(errors).toEqual([]);
     });
 
     test(`${path} has no automatically detectable accessibility violations`, async ({ page }) => {
+      // Entrance animations fade content in; audit the settled page.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
@@ -40,15 +50,21 @@ test.describe("application shell", () => {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow).toBe(0);
+      // Sections clip their overflow, so also check that no heading or
+      // paragraph runs past the viewport (it would be cut off, not scrollable).
+      const clipped = await page.evaluate(() =>
+        [...document.querySelectorAll("main h1, main h2, main p")]
+          .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1)
+          .map((element) => element.textContent?.slice(0, 40)),
+      );
+      expect(clipped).toEqual([]);
     });
   }
 
   test("unknown addresses return a designed 404 page", async ({ page }) => {
-    const response = await page.goto("/trees/EGX-T-000000/does-not-exist");
+    const response = await page.goto("/projects/no-such-project");
     expect(response?.status()).toBe(404);
-    await expect(
-      page.getByRole("heading", { name: "There is no record at this address." }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "This page is off the map." })).toBeVisible();
     await expect(page.getByRole("link", { name: "Browse projects" })).toBeVisible();
   });
 
@@ -83,10 +99,16 @@ test.describe("navigation", () => {
     test.skip(isMobile, "Desktop navigation is hidden on mobile");
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Main" });
-    await nav.getByRole("link", { name: "Map" }).click();
-    await expect(page).toHaveURL(/\/map$/);
-    await expect(nav.getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
+    await nav.getByRole("link", { name: "About" }).click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Projects" })).not.toHaveAttribute("aria-current");
+    // A project record sits within the Projects section.
+    await page.goto("/projects/entoto-ridge-native-canopy");
+    await expect(nav.getByRole("link", { name: "Projects" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   test("mobile menu opens, closes with Escape and returns focus", async ({ page, isMobile }) => {
@@ -99,7 +121,7 @@ test.describe("navigation", () => {
       "true",
     );
     const menu = page.getByRole("navigation", { name: "Main" });
-    await expect(menu.getByRole("link", { name: /Trees/ })).toBeVisible();
+    await expect(menu.getByRole("link", { name: /About/ })).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
@@ -114,9 +136,9 @@ test.describe("navigation", () => {
     await page.getByRole("button", { name: "Menu" }).click();
     await page
       .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: /Assistant/ })
+      .getByRole("link", { name: /About/ })
       .click();
-    await expect(page).toHaveURL(/\/assistant$/);
+    await expect(page).toHaveURL(/\/about$/);
     await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -124,18 +146,29 @@ test.describe("navigation", () => {
   });
 });
 
-test.describe("data connection", () => {
-  test("the home page map is drawn from the seeded project records", async ({ page }) => {
+test.describe("footer", () => {
+  test("carries the copyright line and links to credits, not raw data sources", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await expect(page.getByText("9 sample projects in 7 regions.")).toBeVisible();
-    const map = page.getByRole("img", { name: /9 approximate sample project locations/ });
-    await expect(map).toBeVisible();
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toContainText(`© ${new Date().getFullYear()} E-GOX. All rights reserved.`);
+    await footer.getByRole("link", { name: "Maps and credits" }).click();
+    await expect(page).toHaveURL(/\/about#credits$/);
+    await expect(page.getByRole("heading", { name: "Maps and credits" })).toBeVisible();
+    const hrefs = await footer
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+    expect(hrefs.filter((href) => /^https?:/.test(href))).toEqual([]);
   });
+});
 
-  test("illustrative tags link to the explanation of sample data", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: "Illustrative", exact: true }).click();
-    await expect(page).toHaveURL(/\/about#illustrative-data$/);
-    await expect(page.getByRole("heading", { name: "Illustrative data" })).toBeVisible();
+test.describe("product language", () => {
+  test("no page presents itself as a demo, prototype or unfinished section", async ({ page }) => {
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      const text = await page.locator("body").innerText();
+      expect(text, path).not.toMatch(/prototype|demo|built in phase|coming soon|lorem/i);
+    }
   });
 });

@@ -79,6 +79,40 @@ describe("trees repository", () => {
   });
 });
 
+describe("project search", () => {
+  it("matches name, summary, locality and region, case-insensitively", async () => {
+    expect((await listProjects(db, { query: "TANA" })).map((p) => p.slug)).toEqual([
+      "lake-tana-shoreline-buffer",
+    ]);
+    // "Aleta Wondo" appears only in a locality.
+    expect((await listProjects(db, { query: "aleta wondo" })).map((p) => p.slug)).toEqual([
+      "sidama-shade-coffee-agroforestry",
+    ]);
+    expect((await listProjects(db, { query: "Sidama" })).length).toBe(2);
+  });
+
+  it("treats LIKE wildcards in the query literally", async () => {
+    expect(await listProjects(db, { query: "%" })).toEqual([]);
+    expect(await listProjects(db, { query: "_" })).toEqual([]);
+  });
+
+  it("combines search with filters", async () => {
+    const result = await listProjects(db, { query: "Sidama", category: "climate_education" });
+    expect(result.map((p) => p.slug)).toEqual(["hawassa-lakeside-climate-classroom"]);
+  });
+});
+
+describe("project tree register", () => {
+  it("summarises each tree's monitoring visits", async () => {
+    const project = await getProjectBySlug(db, "sidama-shade-coffee-agroforestry");
+    const register = await listTreesForProject(db, project!.id);
+    const featured = register.find((t) => t.publicId === FEATURED_TREE_PUBLIC_ID);
+    const seed = SEED_TREES.find((t) => t.publicId === FEATURED_TREE_PUBLIC_ID)!;
+    expect(featured?.visitCount).toBe(seed.events.length);
+    expect(featured?.lastObservedOn).toBe(seed.events.at(-1)?.observedOn);
+  });
+});
+
 describe("status changes repository", () => {
   it("returns a record's change log, newest first", async () => {
     const project = await getProjectBySlug(db, "rift-valley-faidherbia-parkland");

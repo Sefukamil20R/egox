@@ -117,7 +117,7 @@ export const monitoringEvents = sqliteTable(
 );
 
 /**
- * Demo change log for project and tree status updates. Polymorphic by design
+ * Change log for project and tree status updates. Polymorphic by design
  * (recordType + recordId), so it has no foreign key. Not tamper-proof and not
  * an official audit record.
  */

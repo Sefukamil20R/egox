@@ -15,6 +15,7 @@ describe("calendar dates", () => {
 
   it("formats without timezone drift", () => {
     expect(formatCalendarDate("2024-07-12")).toBe("12 Jul 2024");
+    expect(formatCalendarDate("2024-07-12", "month")).toBe("Jul 2024");
     expect(todayCalendarDate(new Date("2026-12-09T23:59:00Z"))).toBe("2026-12-09");
   });
 });

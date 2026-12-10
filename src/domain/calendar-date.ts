@@ -22,9 +22,10 @@ export function todayCalendarDate(now: Date = new Date()): string {
 }
 
 /** e.g. "12 Jul 2024". Formatted in UTC so server and client always agree. */
-export function formatCalendarDate(value: string): string {
+/** "12 Jun 2024", or "Jun 2024" with precision "month". */
+export function formatCalendarDate(value: string, precision: "day" | "month" = "day"): string {
   return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
+    day: precision === "day" ? "numeric" : undefined,
     month: "short",
     year: "numeric",
     timeZone: "UTC",

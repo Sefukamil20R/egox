@@ -68,3 +68,6 @@ export type TreeWithProject = Tree & {
 };
 
 export type TreeProfile = TreeWithProject & { events: MonitoringEvent[] };
+
+/** A tree as listed in its project's register, with a summary of its monitoring. */
+export type ProjectTree = Tree & { visitCount: number; lastObservedOn: string | null };

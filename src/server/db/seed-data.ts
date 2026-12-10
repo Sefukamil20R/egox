@@ -179,8 +179,8 @@ export const SEED_TREES: SeedTree[] = [
     plantedOn: "2024-07-12",
     region: "Addis Ababa",
     locality: "Upper slope, Entoto hills",
-    latitude: 9.097,
-    longitude: 38.762,
+    latitude: 9.094,
+    longitude: 38.763,
     contributorName: "Entoto Morning Planters",
     status: "healthy",
     events: [

@@ -1,74 +1,73 @@
 import Link from "next/link";
-import { LogoMark } from "@/components/brand/logo";
-import { ETHIOPIA_OUTLINE } from "@/config/ethiopia";
-import { PRIMARY_NAV } from "@/config/navigation";
+import { Wordmark } from "@/components/brand/logo";
+import { MAP_VIEW_HREF, PRIMARY_NAV } from "@/config/navigation";
+
+const linkClasses = "text-mint transition-colors hover:text-white";
+
+/** Year shown in the copyright line. Fixed at build time. */
+const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {
-  const explore = PRIMARY_NAV.filter((item) => item.href !== "/about");
-
   return (
-    <footer className="mt-auto bg-ink text-paper">
-      <div className="page-container grid gap-12 py-14 md:grid-cols-12 md:gap-8 md:py-16">
-        <div className="md:col-span-5">
-          <div className="flex items-center gap-2.5">
-            <LogoMark className="size-7 text-moss-100" />
-            <span className="text-[1.0625rem] font-bold tracking-[-0.01em]">E-GOX</span>
-          </div>
-          <p className="mt-5 max-w-sm font-display text-[1.625rem] leading-snug">
-            Making environmental action in Ethiopia visible, accessible and traceable.
+    <footer className="on-dark mt-auto bg-canopy-950 text-white">
+      <div className="page-container grid gap-12 pt-16 pb-12 md:grid-cols-12 md:gap-8 md:pt-20">
+        <div className="md:col-span-6">
+          <Wordmark tone="dark" />
+          <p className="mt-6 max-w-sm font-display text-2xl leading-tight font-medium tracking-tight text-white">
+            Environmental action in Ethiopia, made visible and easy to follow.
           </p>
         </div>
 
         <nav aria-label="Footer" className="md:col-span-3">
-          <h2 className="eyebrow text-mist">Explore</h2>
-          <ul className="mt-4 space-y-2.5">
-            {explore.map((item) => (
+          <h2 className="kicker text-mint-muted">Explore</h2>
+          <ul className="mt-4 space-y-3 text-[0.9375rem]">
+            <li>
+              <Link href="/" className={linkClasses}>
+                Home
+              </Link>
+            </li>
+            {PRIMARY_NAV.map((item) => (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="text-paper/90 transition-colors hover:text-paper hover:underline hover:underline-offset-4"
-                >
+                <Link href={item.href} className={linkClasses}>
                   {item.label}
                 </Link>
               </li>
             ))}
             <li>
-              <Link
-                href="/about"
-                className="text-paper/90 transition-colors hover:text-paper hover:underline hover:underline-offset-4"
-              >
-                About E-GOX
+              <Link href={MAP_VIEW_HREF} className={linkClasses}>
+                Project map
               </Link>
             </li>
           </ul>
         </nav>
 
-        <div className="md:col-span-4">
-          <h2 className="eyebrow text-mist">Data and sources</h2>
-          <ul className="mt-4 space-y-3 text-[0.9375rem] leading-relaxed text-mist">
+        <div className="md:col-span-3">
+          <h2 className="kicker text-mint-muted">Company</h2>
+          <ul className="mt-4 space-y-3 text-[0.9375rem]">
             <li>
-              Projects, trees, contributors and monitoring records are fictional sample data.
-              Locations are approximate.
+              <Link href="/about" className={linkClasses}>
+                Our mission
+              </Link>
             </li>
             <li>
-              Country outline:{" "}
-              <a
-                href={ETHIOPIA_OUTLINE.sourceUrl}
-                className="text-paper/90 underline decoration-mist/50 underline-offset-4 hover:decoration-paper"
-              >
-                Natural Earth
-              </a>{" "}
-              (public domain).
+              <Link href="/about#how-records-connect" className={linkClasses}>
+                How records connect
+              </Link>
+            </li>
+            <li>
+              <Link href="/about#credits" className={linkClasses}>
+                Maps and credits
+              </Link>
             </li>
           </ul>
         </div>
       </div>
 
-      <div className="border-t border-paper/15">
-        <p className="page-container py-6 text-sm text-mist">
-          E-GOX is an independent platform. It is not an official, governmental or institutional
-          platform, and nothing on it has been independently verified.
-        </p>
+      <div className="border-t border-white/[0.08]">
+        <div className="page-container flex flex-col gap-2 py-6 text-sm text-mint-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>© {COPYRIGHT_YEAR} E-GOX. All rights reserved.</p>
+          <p>Ethiopia Green Opportunity Exchange</p>
+        </div>
       </div>
     </footer>
   );

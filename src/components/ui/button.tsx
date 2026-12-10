@@ -1,58 +1,62 @@
-import type { Route } from "next";
-import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
-import { cx } from "@/lib/cx";
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
+import { Slot } from "radix-ui";
 
-type Variant = "primary" | "secondary" | "quiet";
-type Size = "md" | "lg";
+/**
+ * E-GOX buttons: pill-shaped, confident weights, brand colours. Based on the
+ * shadcn/ui Button (Radix Slot for `asChild`), restyled to the identity.
+ */
+const buttonVariants = cva(
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-all duration-200 ease-[var(--ease-out-soft)] outline-none active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-canopy-900 text-white hover:bg-canopy-700",
+        signal: "bg-lime text-canopy-950 hover:bg-white",
+        outline: "border border-line-strong bg-white text-ink hover:border-ink",
+        secondary: "bg-cloud text-ink hover:bg-cloud-strong",
+        ghost: "text-ink hover:bg-cloud",
+        onDark: "border border-white/20 text-white hover:border-white/50 hover:bg-white/[0.04]",
+        destructive: "bg-status-lost text-white hover:bg-status-lost/90",
+        link: "h-auto px-0 text-canopy-600 underline-offset-4 hover:text-canopy-900 hover:underline",
+      },
+      size: {
+        default: "h-11 px-5 text-[0.9375rem]",
+        sm: "h-9 px-4 text-sm",
+        lg: "h-12 px-6 text-[0.9375rem]",
+        icon: "size-10",
+        "icon-sm": "size-8",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  },
+);
 
-const base =
-  "inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-[1.1em] [&_svg]:shrink-0";
-
-const variants: Record<Variant, string> = {
-  primary: "bg-moss-700 text-paper-raised hover:bg-moss-800",
-  secondary: "border border-control bg-paper-raised text-ink hover:border-ink hover:bg-paper",
-  quiet: "text-moss-700 underline-offset-4 hover:text-moss-800 hover:underline",
-};
-
-const sizes: Record<Size, string> = {
-  md: "min-h-11 px-4 text-[0.9375rem]",
-  lg: "min-h-12 px-5 text-base",
-};
-
-export function buttonClasses({
-  variant = "primary",
-  size = "md",
+function Button({
   className,
-}: { variant?: Variant; size?: Size; className?: string } = {}) {
-  return cx(base, variants[variant], variant !== "quiet" && sizes[size], className);
-}
+  variant = "default",
+  size = "default",
+  asChild = false,
+  ...props
+}: React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+  }) {
+  const Comp = asChild ? Slot.Root : "button";
 
-type ButtonProps = ComponentProps<"button"> & { variant?: Variant; size?: Size };
-
-export function Button({ variant, size, className, type = "button", ...props }: ButtonProps) {
-  return <button type={type} className={buttonClasses({ variant, size, className })} {...props} />;
-}
-
-type ButtonLinkProps<T extends string> = {
-  href: Route<T>;
-  variant?: Variant;
-  size?: Size;
-  className?: string;
-  children: ReactNode;
-};
-
-/** A link styled as a button. Navigation is always a link, never a button with onClick. */
-export function ButtonLink<T extends string>({
-  href,
-  variant,
-  size,
-  className,
-  children,
-}: ButtonLinkProps<T>) {
   return (
-    <Link href={href} className={buttonClasses({ variant, size, className })}>
-      {children}
-    </Link>
+    <Comp
+      data-slot="button"
+      data-variant={variant}
+      data-size={size}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
   );
 }
+
+export { Button, buttonVariants };
