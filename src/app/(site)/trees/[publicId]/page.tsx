@@ -19,9 +19,12 @@ import {
 import { formatCalendarDate, todayCalendarDate } from "@/domain/calendar-date";
 import { normalizeTreePublicId } from "@/domain/identifiers";
 import { TREE_STATUS_INFO } from "@/domain/tree";
+import { describeEditedFields } from "@/domain/admin";
+import { treeRecordHistory } from "@/domain/record-history";
 import { ageLabel, historyEntries } from "@/domain/tree-history";
 import { getDb } from "@/server/db";
 import { treeQr } from "@/server/qr";
+import { listRecordEdits, listStatusChanges } from "@/server/repositories/status-changes";
 import { getTreeProfile, listTreesForProject } from "@/server/repositories/trees";
 
 /** One lookup per request, shared by generateMetadata and the page. */
@@ -65,11 +68,16 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
   const qr = treeQr(tree.publicId);
   const entries = historyEntries(tree.events);
   const latest = entries[0];
-  const siblings = tree.projectId
-    ? (await listTreesForProject(await getDb(), tree.projectId)).filter(
-        (other) => other.id !== tree.id,
-      )
-    : [];
+  const db = await getDb();
+  const record = { type: "tree" as const, id: tree.id };
+  const [siblingRows, changes, edits] = await Promise.all([
+    tree.projectId ? listTreesForProject(db, tree.projectId) : Promise.resolve([]),
+    listStatusChanges(db, record),
+    listRecordEdits(db, record),
+  ]);
+  const siblings = siblingRows.filter((other) => other.id !== tree.id);
+  // Registration, manual corrections and edits; visits are listed above.
+  const recordChanges = treeRecordHistory([], changes, edits);
 
   const facts = [
     { term: "Planted", value: formatCalendarDate(tree.plantedOn) },
@@ -245,6 +253,45 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
               </p>
             )}
           </section>
+
+          {recordChanges.length > 0 ? (
+            <section aria-labelledby="record-heading">
+              <h2 id="record-heading" className="font-display text-display-sm font-semibold">
+                Record changes
+              </h2>
+              <p className="mt-2 max-w-prose text-[0.9375rem] text-ink-soft">
+                When this record was registered, corrected or edited, newest first.
+              </p>
+              <ol className="mt-6 divide-y divide-line rounded-2xl border border-line">
+                {recordChanges.map((entry, index) => (
+                  <li key={`${entry.kind}-${index}`} className="px-5 py-4">
+                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
+                      <span className="font-semibold tracking-wide text-ink-soft uppercase">
+                        {entry.kind === "registered"
+                          ? "Registered"
+                          : entry.kind === "correction"
+                            ? "Status corrected"
+                            : "Details edited"}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <time dateTime={entry.date} className="font-mono">
+                        {formatCalendarDate(entry.date)}
+                      </time>
+                    </p>
+                    <p className="mt-1.5 text-[0.9375rem] text-ink">
+                      {entry.kind === "registered"
+                        ? `Registered as ${TREE_STATUS_INFO[entry.status].label.toLowerCase()}.`
+                        : entry.kind === "correction"
+                          ? `${entry.from ? `${TREE_STATUS_INFO[entry.from].label} → ` : ""}${TREE_STATUS_INFO[entry.to].label}${entry.note ? `: ${entry.note}` : ""}`
+                          : entry.kind === "edit"
+                            ? `Updated ${describeEditedFields(entry.fields)}.`
+                            : null}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
         </div>
 
         <aside aria-label="Tree tag and details" className="space-y-4 lg:col-span-5 xl:col-span-4">

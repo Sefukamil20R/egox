@@ -2,7 +2,7 @@
   "name": "egox",
   "version": "0.1.0",
   "private": true,
-  "description": "E-GOX (Ethiopia Green Opportunity Exchange): climate platform prototype with illustrative sample data.",
+  "description": "E-GOX (Ethiopia Green Opportunity Exchange): environmental technology platform for discovering, following and managing restoration projects and trees.",
   "engines": {
     "node": ">=22.12.0"
   },

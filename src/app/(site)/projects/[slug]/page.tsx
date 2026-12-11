@@ -54,12 +54,14 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   const today = todayCalendarDate();
   const paragraphs = project.description.split(/\n{2,}/);
 
-  // Status history, newest first: recorded changes, then the project's start.
+  // Status history, newest first: recorded changes and the project's start.
   const history = [
     ...changes.map((change) => ({
       key: change.id,
       date: change.changedAt.slice(0, 10),
-      title: `${statusLabel(change.fromStatus ?? "")} → ${statusLabel(change.toStatus)}`,
+      title: change.fromStatus
+        ? `${statusLabel(change.fromStatus)} → ${statusLabel(change.toStatus)}`
+        : `Recorded as ${statusLabel(change.toStatus)}`,
       note: change.note,
     })),
     ...(project.startDate && project.startDate <= today
@@ -72,7 +74,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           },
         ]
       : []),
-  ];
+  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
   const glance = [
     { term: "Region", value: project.region },

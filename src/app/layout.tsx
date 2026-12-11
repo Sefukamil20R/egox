@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
-import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no runtime requests to Google.
@@ -39,14 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${bricolage.variable} ${geist.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
-        <SiteHeader />
-        <main id="main" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
-          {children}
-        </main>
-        <SiteFooter />
-        <AssistantLauncher />
-      </body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

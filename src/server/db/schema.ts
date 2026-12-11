@@ -16,6 +16,7 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 import { ETHIOPIA_BOUNDS, ETHIOPIA_REGIONS } from "@/config/ethiopia";
+import { STATUS_CHANGE_SOURCES } from "@/domain/admin";
 import { PROJECT_CATEGORIES, PROJECT_STATUSES } from "@/domain/project";
 import { TREE_STATUSES } from "@/domain/tree";
 
@@ -125,9 +126,11 @@ export const monitoringEvents = sqliteTable(
 );
 
 /**
- * Change log for project and tree status updates. Polymorphic by design
- * (recordType + recordId), so it has no foreign key. Not tamper-proof and not
- * an official audit record.
+ * History of project and tree status changes. Polymorphic by design
+ * (recordType + recordId), so it has no foreign key. `source` says how the
+ * change happened: the record was created, its status was updated directly,
+ * a monitoring visit set it, or it was corrected by hand (always with a note).
+ * Written in the same transaction as the change itself.
  */
 export const statusChanges = sqliteTable(
   "status_changes",
@@ -141,11 +144,53 @@ export const statusChanges = sqliteTable(
       .notNull()
       .$defaultFn(() => new Date()),
     note: text("note"),
+    source: text("source", { enum: STATUS_CHANGE_SOURCES }).notNull().default("update"),
   },
   (t) => [
     check("status_changes_record_type_valid", sql`${t.recordType} IN ('project', 'tree')`),
+    check("status_changes_source_valid", sql`${t.source} IN (${sqlList(STATUS_CHANGE_SOURCES)})`),
     index("status_changes_record_idx").on(t.recordType, t.recordId, t.changedAt),
+    index("status_changes_changed_at_idx").on(t.changedAt),
   ],
+);
+
+/**
+ * Edits to a record's details (not its status), as the list of fields that
+ * changed. Tree histories show them so a changed location or species is never
+ * silent. Written in the same transaction as the edit.
+ */
+export const recordEdits = sqliteTable(
+  "record_edits",
+  {
+    id: id(),
+    recordType: text("record_type", { enum: ["project", "tree"] }).notNull(),
+    recordId: text("record_id").notNull(),
+    changedAt: integer("changed_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    /** JSON array of field names, e.g. ["latitude","longitude"]. */
+    fields: text("fields", { mode: "json" }).$type<string[]>().notNull(),
+  },
+  (t) => [
+    check("record_edits_record_type_valid", sql`${t.recordType} IN ('project', 'tree')`),
+    index("record_edits_record_idx").on(t.recordType, t.recordId, t.changedAt),
+  ],
+);
+
+/**
+ * Admin sessions. The browser holds a random token; only its HMAC-SHA256
+ * (keyed with SESSION_SECRET) is stored, so a copy of the database cannot be
+ * used to sign in, and changing the secret ends every session. Sessions expire
+ * eight hours after sign-in and are deleted on sign-out.
+ */
+export const adminSessions = sqliteTable(
+  "admin_sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("admin_sessions_expires_idx").on(t.expiresAt)],
 );
 
 /**

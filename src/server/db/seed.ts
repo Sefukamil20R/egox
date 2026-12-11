@@ -7,7 +7,15 @@
  */
 import { monitoringEventInputSchema, projectInputSchema, treeInputSchema } from "@/domain/schemas";
 import type { Database } from "./connection";
-import { monitoringEvents, projects, statusChanges, trees } from "./schema";
+import {
+  adminSessions,
+  monitoringEvents,
+  projects,
+  rateLimits,
+  recordEdits,
+  statusChanges,
+  trees,
+} from "./schema";
 import { SEED_PROJECTS, SEED_STATUS_CHANGES, SEED_TREES } from "./seed-data";
 
 export async function seedDatabase(db: Database) {
@@ -24,7 +32,11 @@ export async function seedDatabase(db: Database) {
   }));
 
   await db.transaction(async (tx) => {
+    // A reset also ends admin sessions and clears request counters.
+    await tx.delete(adminSessions);
+    await tx.delete(rateLimits);
     await tx.delete(statusChanges);
+    await tx.delete(recordEdits);
     await tx.delete(monitoringEvents);
     await tx.delete(trees);
     await tx.delete(projects);
@@ -70,6 +82,8 @@ export async function seedDatabase(db: Database) {
             toStatus: change.toStatus,
             changedAt: new Date(`${change.changedOn}T12:00:00Z`),
             note: change.note,
+            // Sample tree changes each match a monitoring visit; project changes were direct.
+            source: change.record.type === "tree" ? ("visit" as const) : ("update" as const),
           };
         }),
       );

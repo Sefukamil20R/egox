@@ -666,7 +666,7 @@ export const SEED_STATUS_CHANGES: SeedStatusChange[] = [
   },
 ];
 
-/** The tree used for the QR demo walkthrough. */
+/** The tree featured in QR walkthroughs and tests. */
 export const FEATURED_TREE_PUBLIC_ID = "EGX-T-W4NZ2A";
 
 /** Seed data is valid as of this date; the coherence tests check events against it. */

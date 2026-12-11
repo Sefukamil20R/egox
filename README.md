@@ -10,7 +10,7 @@ A web-first climate platform for discovering environmental initiatives, explorin
 - climate assistant (`/assistant`) that answers only from the live project and tree records, E-GOX guides and three reviewed publications, cites every claim, and says when it has no reliable answer. With Gemini (free tier) it writes answers; without it, it shows the matching passages word for word. A quiet launcher on public pages opens a compact panel onto the same assistant, and can carry its conversation into the full page;
 - digital tree identity: a searchable tree directory, public profiles with monitoring history, and QR codes that download as PNG or SVG or print as an identification tag;
 - interactive map of illustrative environmental projects across Ethiopia;
-- management dashboard for creating and editing project and tree records and updating their status (in development).
+- management dashboard (`/admin`): an overview of the records and the work they need, project and tree creation and editing, lifecycle status changes, monitoring visits and status corrections, each written with its history in one transaction and shown on the public pages at once.
 
 Architecture, design decisions and known limitations are recorded in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -59,10 +59,19 @@ All variables are documented in [`.env.example`](.env.example), which contains p
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Assistant shows matching passages, labelled as not AI-written. Free tier only; recommended model `gemini-2.5-flash-lite`; run `npm run assistant:check` to confirm the model works for your key and region |
 | `ASSISTANT_MAX_RPM`, `ASSISTANT_MAX_RPD`, `ASSISTANT_VISITOR_RPM` | 8/min, 200/day, 6 per visitor per minute. Set them below the limits Google AI Studio shows for your project; they protect the free quota and are not a billing control |
 | `RATE_LIMIT_SECRET` | Falls back to `SESSION_SECRET`, then a random key per server start |
-| `TRUST_PROXY` | `false`: proxy IP headers are ignored, so all visitors share one assistant rate-limit bucket |
+| `TRUST_PROXY` | `false`: proxy IP headers are ignored, so all visitors share one assistant rate-limit bucket and one sign-in limit. Set `true` in production behind a proxy that appends `X-Forwarded-For` |
 | `MAP_STYLE_URL` | OpenFreeMap "positron" vector style (no key). If it cannot load, the map still draws Ethiopia's boundaries and projects from local data. |
 
 Secrets stay server-side and must never be committed.
+
+## Management dashboard
+
+Set `ADMIN_PASSCODE` (12+ characters) and `SESSION_SECRET` (32+ random characters, e.g. `openssl rand -base64 48`) in `.env.local` or the host's environment, restart, and open `/admin`. Without both, `/admin/login` says that sign-in is not set up and every management page redirects there.
+
+- **Sign-in:** one shared passcode. Five attempts per client and fifty per site every 15 minutes. Each sign-in starts a new session that ends eight hours later, on sign-out, or with "Sign out everywhere". Changing either setting ends every session.
+- **Records:** projects and trees can be created and edited, never deleted. Project addresses and tree IDs (and so their QR codes) never change.
+- **Tree status:** follows the most recent dated information, a monitoring visit or a manual correction. A visit dated before newer information is kept but does not change the status, and the dashboard says so. A correction always needs a reason, which is shown on the public profile.
+- **Checks:** every save is validated on the server, including that coordinates fall inside the chosen region. A form opened before someone else saved the same record is refused instead of overwriting their change.
 
 ## Geography and credits
 

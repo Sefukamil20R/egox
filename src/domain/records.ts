@@ -4,6 +4,7 @@
  * strings; instants are ISO-8601 strings.
  */
 import type { EthiopiaRegion } from "@/config/ethiopia";
+import type { StatusChangeSource } from "./admin";
 import type { ProjectCategory, ProjectStatus } from "./project";
 import type { TreeCondition, TreeStatus } from "./tree";
 
@@ -61,6 +62,16 @@ export type StatusChange = {
   toStatus: string;
   changedAt: string;
   note: string | null;
+  source: StatusChangeSource;
+};
+
+/** An edit to a record's details (not its status): which fields changed, and when. */
+export type RecordEdit = {
+  id: string;
+  recordType: "project" | "tree";
+  recordId: string;
+  changedAt: string;
+  fields: string[];
 };
 
 export type TreeWithProject = Tree & {

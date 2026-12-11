@@ -6,41 +6,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SEED_PROJECTS, SEED_TREES } from "@/server/db/seed-data";
+import { checkRegion, type RegionFeature, regionsAt as regionsAtPoint } from "@/domain/regions";
 import { ETHIOPIA_REGIONS } from "./ethiopia";
-
-type Position = [number, number];
-type Feature = {
-  properties: { level: string; name: string };
-  geometry: { coordinates: Position[][][] };
-};
 
 const admin = JSON.parse(
   readFileSync(new URL("../../public/geo/ethiopia-admin.geojson", import.meta.url), "utf8"),
-) as { features: Feature[] };
-
-function inRing([x, y]: Position, ring: Position[]) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]!;
-    const [xj, yj] = ring[j]!;
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-function inFeature(point: Position, feature: Feature) {
-  return feature.geometry.coordinates.some(
-    ([outer, ...holes]) => inRing(point, outer!) && !holes.some((hole) => inRing(point, hole)),
-  );
-}
+) as { features: RegionFeature[] };
 
 const regions = admin.features.filter((feature) => feature.properties.level === "region");
-
-function regionsAt(latitude: number, longitude: number) {
-  return regions
-    .filter((region) => inFeature([longitude, latitude], region))
-    .map((region) => region.properties.name);
-}
+const regionsAt = (latitude: number, longitude: number) =>
+  regionsAtPoint(admin.features, { latitude, longitude });
 
 describe("Ethiopia boundaries", () => {
   it("has one boundary for each region in the domain model", () => {
@@ -62,4 +37,22 @@ describe("Ethiopia boundaries", () => {
       expect(regionsAt(tree.latitude, tree.longitude)).toEqual([tree.region]);
     },
   );
+
+  it("explains where a point falls when it is outside the named region", () => {
+    // Central Addis Ababa.
+    const point = { latitude: 9.03, longitude: 38.75 };
+    expect(checkRegion(admin.features, point, "Addis Ababa")).toEqual({ ok: true });
+    expect(checkRegion(admin.features, point, "Sidama")).toEqual({
+      ok: false,
+      actual: "Addis Ababa",
+      message: "These coordinates are in Addis Ababa, not Sidama.",
+    });
+    // Gulf of Aden, inside the bounding box but outside every region.
+    expect(
+      checkRegion(admin.features, { latitude: 11.9, longitude: 44.5 }, "Somali"),
+    ).toMatchObject({
+      ok: false,
+      actual: null,
+    });
+  });
 });

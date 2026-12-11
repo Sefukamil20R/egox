@@ -19,9 +19,28 @@ const nextConfig: NextConfig = {
     "/api/assistant": ["./content/knowledge/**/*"],
     "/assistant": ["./content/knowledge/**/*"],
     "/about": ["./content/knowledge/**/*"],
+    // Dashboard saves check coordinates against the regional boundaries.
+    "/admin/**": ["./public/geo/ethiopia-admin.geojson"],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        // Management pages: never indexed, never stored by browsers or shared caches.
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      {
+        source: "/admin",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+    ];
   },
 };
 
