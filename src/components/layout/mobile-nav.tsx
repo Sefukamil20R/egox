@@ -73,10 +73,14 @@ export function MobileNav({ tone }: { tone: "light" | "dark" }) {
         )}
       >
         <ul className="page-container space-y-2 py-6">
-          {PRIMARY_NAV.map((item) => {
+          {PRIMARY_NAV.map((item, index) => {
             const active = isActive(pathname, item.href);
             return (
-              <li key={item.href}>
+              <li
+                key={item.href}
+                className="motion-safe:animate-[intro-up_0.35s_var(--ease-out-soft)_both]"
+                style={{ animationDelay: `${60 + index * 45}ms` }}
+              >
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
@@ -118,12 +122,15 @@ export function MobileNav({ tone }: { tone: "light" | "dark" }) {
               </li>
             );
           })}
-          <li className="pt-4">
+          <li
+            className="pt-4 motion-safe:animate-[intro-up_0.35s_var(--ease-out-soft)_both]"
+            style={{ animationDelay: `${60 + PRIMARY_NAV.length * 45}ms` }}
+          >
             <Link
               href={MAP_VIEW_HREF}
               onClick={() => setOpen(false)}
               className={cn(
-                "flex h-14 items-center justify-center gap-2 rounded-full text-base font-semibold",
+                "flex h-14 items-center justify-center gap-2 rounded-full text-base font-semibold transition-transform active:scale-[0.98]",
                 dark ? "bg-lime text-canopy-950" : "bg-canopy-900 text-white",
               )}
             >

@@ -14,7 +14,10 @@ import type { Route } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { HeroAtlas } from "@/components/geo/hero-atlas";
+import { InView } from "@/components/motion/in-view";
+import { Parallax } from "@/components/motion/parallax";
 import { RollingNumber } from "@/components/motion/rolling-number";
+import { ScrollThread } from "@/components/motion/scroll-thread";
 import { ProjectCard } from "@/components/projects/project-card";
 import { treeHref } from "@/components/trees/links";
 import { TreeQrTag } from "@/components/trees/tree-qr-tag";
@@ -198,7 +201,7 @@ export default async function HomePage() {
       {/* Why E-GOX exists, and how one record fits together */}
       <section aria-labelledby="why-title" className="py-20 md:py-28">
         <div className="page-container grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start">
             <h2 id="why-title" className="font-display text-display-lg font-semibold text-ink">
               Planting is announced. Follow-up rarely is.
             </h2>
@@ -224,69 +227,71 @@ export default async function HomePage() {
               <p className="mt-1 text-[0.9375rem] text-ink-muted">
                 Shown with one tree from the register, as it stands today.
               </p>
-              <ol className="relative mt-7 space-y-3 before:absolute before:top-8 before:bottom-8 before:left-[1.4375rem] before:w-px before:bg-line-strong">
-                {recordTree.project && (
+              <ScrollThread className="mt-7">
+                <ol className="relative space-y-3">
+                  {recordTree.project && (
+                    <RecordLayer
+                      icon={FolderTree}
+                      layer="Project"
+                      role="Where the work is, what kind it is, and its stage."
+                      href={`/projects/${recordTree.project.slug}` as Route}
+                      cta="Open the project"
+                    >
+                      <p className="font-display text-lg leading-snug font-semibold text-ink">
+                        {recordTree.project.name}
+                      </p>
+                      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.875rem] text-ink-soft">
+                        <ProjectStatusBadge status={recordTree.project.status} size="sm" />
+                        {PROJECT_CATEGORY_INFO[recordTree.project.category].label},{" "}
+                        {recordTree.region}
+                      </p>
+                    </RecordLayer>
+                  )}
                   <RecordLayer
-                    icon={FolderTree}
-                    layer="Project"
-                    role="Where the work is, what kind it is, and its stage."
-                    href={`/projects/${recordTree.project.slug}` as Route}
-                    cta="Open the project"
+                    icon={QrCode}
+                    layer="Tree"
+                    role="A permanent ID, a QR tag on the tree, and where it grows."
+                    href={treeHref(recordTree.publicId)}
+                    cta="Open the tree"
                   >
                     <p className="font-display text-lg leading-snug font-semibold text-ink">
-                      {recordTree.project.name}
+                      <span className="italic">{recordTree.species}</span>
+                      {recordTree.commonName && (
+                        <span className="font-sans text-base font-normal text-ink-soft">
+                          , {recordTree.commonName}
+                        </span>
+                      )}
                     </p>
-                    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.875rem] text-ink-soft">
-                      <ProjectStatusBadge status={recordTree.project.status} size="sm" />
-                      {PROJECT_CATEGORY_INFO[recordTree.project.category].label},{" "}
-                      {recordTree.region}
-                    </p>
-                  </RecordLayer>
-                )}
-                <RecordLayer
-                  icon={QrCode}
-                  layer="Tree"
-                  role="A permanent ID, a QR tag on the tree, and where it grows."
-                  href={treeHref(recordTree.publicId)}
-                  cta="Open the tree"
-                >
-                  <p className="font-display text-lg leading-snug font-semibold text-ink">
-                    <span className="italic">{recordTree.species}</span>
-                    {recordTree.commonName && (
-                      <span className="font-sans text-base font-normal text-ink-soft">
-                        , {recordTree.commonName}
-                      </span>
-                    )}
-                  </p>
-                  <p className="mt-2 text-[0.875rem] text-ink-soft">
-                    <span className="font-mono text-ink">{recordTree.publicId}</span>, planted{" "}
-                    {formatCalendarDate(recordTree.plantedOn)} at {recordTree.locality}
-                  </p>
-                </RecordLayer>
-                {latestVisit && (
-                  <RecordLayer
-                    icon={CalendarCheck}
-                    layer="Visit"
-                    role="What a monitor saw on a dated visit, kept in order, setbacks included."
-                    href={treeHref(recordTree.publicId)}
-                    cta={`See all ${recordTree.events.length} visits`}
-                  >
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <time
-                        dateTime={latestVisit.observedOn}
-                        className="font-mono text-[0.875rem] font-medium text-ink"
-                      >
-                        {formatCalendarDate(latestVisit.observedOn)}
-                      </time>
-                      <TreeStatusBadge status={latestVisit.condition} size="sm" />
-                    </p>
-                    <p className="mt-2 text-[0.9375rem] text-ink">{latestVisit.note}</p>
-                    <p className="mt-1 text-[0.8125rem] text-ink-muted">
-                      Recorded by {latestVisit.recordedBy}
+                    <p className="mt-2 text-[0.875rem] text-ink-soft">
+                      <span className="font-mono text-ink">{recordTree.publicId}</span>, planted{" "}
+                      {formatCalendarDate(recordTree.plantedOn)} at {recordTree.locality}
                     </p>
                   </RecordLayer>
-                )}
-              </ol>
+                  {latestVisit && (
+                    <RecordLayer
+                      icon={CalendarCheck}
+                      layer="Visit"
+                      role="What a monitor saw on a dated visit, kept in order, setbacks included."
+                      href={treeHref(recordTree.publicId)}
+                      cta={`See all ${recordTree.events.length} visits`}
+                    >
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <time
+                          dateTime={latestVisit.observedOn}
+                          className="font-mono text-[0.875rem] font-medium text-ink"
+                        >
+                          {formatCalendarDate(latestVisit.observedOn)}
+                        </time>
+                        <TreeStatusBadge status={latestVisit.condition} size="sm" />
+                      </p>
+                      <p className="mt-2 text-[0.9375rem] text-ink">{latestVisit.note}</p>
+                      <p className="mt-1 text-[0.8125rem] text-ink-muted">
+                        Recorded by {latestVisit.recordedBy}
+                      </p>
+                    </RecordLayer>
+                  )}
+                </ol>
+              </ScrollThread>
             </div>
           )}
         </div>
@@ -319,19 +324,24 @@ export default async function HomePage() {
               <p className="font-semibold text-ink">Where the projects stand</p>
               <p className="text-[0.8125rem] text-ink-muted">Choose a stage to see its projects</p>
             </div>
-            <div aria-hidden="true" className="mt-5 flex h-3 gap-1 overflow-hidden rounded-full">
-              {PROJECT_STATUSES.filter((status) => stageCounts[status] > 0).map((status) => (
-                <span
-                  key={status}
-                  className="h-full first:rounded-l-full last:rounded-r-full"
-                  style={{
-                    flexGrow: stageCounts[status],
-                    backgroundColor: PROJECT_STATUS_COLOR[status].light,
-                    ...(status === "planned" ? { opacity: 0.45 } : {}),
-                  }}
-                />
-              ))}
-            </div>
+            <InView className="group/bar mt-5">
+              <div aria-hidden="true" className="flex h-3 gap-1 overflow-hidden rounded-full">
+                {PROJECT_STATUSES.filter((status) => stageCounts[status] > 0).map(
+                  (status, index) => (
+                    <span
+                      key={status}
+                      className="h-full origin-left transition-transform duration-700 ease-[var(--ease-out-soft)] group-data-[inview=waiting]/bar:scale-x-0 first:rounded-l-full last:rounded-r-full"
+                      style={{
+                        flexGrow: stageCounts[status],
+                        backgroundColor: PROJECT_STATUS_COLOR[status].light,
+                        transitionDelay: `${index * 120}ms`,
+                        ...(status === "planned" ? { opacity: 0.45 } : {}),
+                      }}
+                    />
+                  ),
+                )}
+              </div>
+            </InView>
             <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
               {PROJECT_STATUSES.map((status) => (
                 <li key={status}>
@@ -493,16 +503,21 @@ export default async function HomePage() {
             </div>
             <div className="relative lg:col-span-6">
               <div className="flex flex-col items-center gap-8 sm:flex-row sm:items-end sm:justify-center lg:gap-0">
-                <TreeQrTag
-                  qr={recordQr}
-                  publicId={recordTree.publicId}
-                  species={recordTree.species}
-                  size="sm"
-                  className="order-2 shrink-0 sm:order-1 sm:mb-10 lg:relative lg:z-10 lg:-mr-10 lg:-rotate-3"
-                />
-                <div className="order-1 w-full max-w-[22rem] sm:order-2">
+                <Parallax
+                  distance={28}
+                  className="order-2 shrink-0 sm:order-1 sm:mb-10 lg:relative lg:z-10 lg:-mr-10"
+                >
+                  <TreeQrTag
+                    qr={recordQr}
+                    publicId={recordTree.publicId}
+                    species={recordTree.species}
+                    size="sm"
+                    className="lg:-rotate-3"
+                  />
+                </Parallax>
+                <Parallax distance={-14} className="order-1 w-full max-w-[22rem] sm:order-2">
                   <TreeRecordExcerpt tree={recordTree} />
-                </div>
+                </Parallax>
               </div>
             </div>
           </div>
@@ -632,11 +647,11 @@ function RecordLayer({
   children: ReactNode;
 }) {
   return (
-    <li className="relative grid grid-cols-[3rem_1fr] gap-x-4">
-      <span className="relative z-10 flex size-12 items-center justify-center rounded-2xl border border-line bg-white text-canopy-600 shadow-soft">
+    <li data-step className="group/step relative grid grid-cols-[3rem_1fr] gap-x-4">
+      <span className="relative z-10 flex size-12 items-center justify-center rounded-2xl border border-line bg-white text-canopy-600 shadow-soft transition-[background-color,color,border-color,scale] duration-500 group-data-[lit=true]/step:scale-105 group-data-[lit=true]/step:border-canopy-900 group-data-[lit=true]/step:bg-canopy-900 group-data-[lit=true]/step:text-lime">
         <Icon aria-hidden="true" className="size-5" />
       </span>
-      <div className="rounded-card border border-line bg-white p-5">
+      <div className="rounded-card border border-line bg-white p-5 transition-[border-color,box-shadow] duration-500 group-data-[lit=true]/step:border-lime-ink/30 group-data-[lit=true]/step:shadow-soft">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p className="text-sm font-semibold text-lime-ink">{layer}</p>
           <p className="text-[0.8125rem] text-ink-muted">{role}</p>
