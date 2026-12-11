@@ -8,7 +8,8 @@ import { staticPassages } from "./knowledge";
 import type { Passage } from "./passages";
 import { type AnswerProvider, ProviderError, type ProviderReply } from "./provider";
 import { geminiPausedUntil, resetGeminiPause } from "./quota";
-import { recordPassages } from "./record-passages";
+import { projectPassage, recordPassages } from "./record-passages";
+import { listProjects } from "@/server/repositories/projects";
 import { retrieve } from "./retrieve";
 
 let db: Database;
@@ -261,5 +262,18 @@ describe("live records", () => {
     expect(tree?.source.href).toBe("/trees/EGX-T-W4NZ2A");
     expect(project?.text).toContain("Its status is paused.");
     expect(project?.source.href).toBe("/projects/sidama-shade-coffee-agroforestry");
+  });
+});
+
+describe("project record passages", () => {
+  it("describes future start and end dates as scheduled, past ones as done", async () => {
+    const [project] = await listProjects(db);
+    const dated = { ...project!, startDate: "2026-03-01", endDate: "2027-06-30" };
+    const text = projectPassage(dated, [], "2026-12-11").text;
+    expect(text).toContain("Work started on 1 Mar 2026.");
+    expect(text).toContain("Work is scheduled to end on 30 Jun 2027.");
+    expect(projectPassage(dated, [], "2026-01-01").text).toContain(
+      "Work is scheduled to start on 1 Mar 2026.",
+    );
   });
 });

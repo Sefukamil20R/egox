@@ -1,5 +1,5 @@
 import "server-only";
-import { formatCalendarDate } from "@/domain/calendar-date";
+import { formatCalendarDate, todayCalendarDate } from "@/domain/calendar-date";
 import { PROJECT_CATEGORY_INFO, PROJECT_STATUS_INFO } from "@/domain/project";
 import type { MonitoringEvent, ProjectSummary, TreeListItem } from "@/domain/records";
 import { TREE_STATUS_INFO } from "@/domain/tree";
@@ -13,13 +13,21 @@ import { makePassage, type Passage } from "./passages";
  * answers always match what the directory, map and profiles show.
  */
 
-export function projectPassage(project: ProjectSummary, treeIds: string[]): Passage {
+export function projectPassage(
+  project: ProjectSummary,
+  treeIds: string[],
+  today: string = todayCalendarDate(),
+): Passage {
   const status = PROJECT_STATUS_INFO[project.status];
   const parts = [
     `${project.name} is a ${PROJECT_CATEGORY_INFO[project.category].label.toLowerCase()} project at ${project.locality}, in the ${project.region} region of Ethiopia.`,
     `Its status is ${status.label.toLowerCase()}. ${status.description}`,
-    project.startDate ? `Work started on ${formatCalendarDate(project.startDate)}.` : null,
-    project.endDate ? `Work ended on ${formatCalendarDate(project.endDate)}.` : null,
+    project.startDate
+      ? `Work ${project.startDate > today ? "is scheduled to start" : "started"} on ${formatCalendarDate(project.startDate)}.`
+      : null,
+    project.endDate
+      ? `Work ${project.endDate > today ? "is scheduled to end" : "ended"} on ${formatCalendarDate(project.endDate)}.`
+      : null,
     project.summary,
     project.description.replace(/\s+/g, " "),
     treeIds.length > 0

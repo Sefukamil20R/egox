@@ -92,12 +92,25 @@ test.describe("application shell", () => {
     await expect(skip).toHaveAttribute("href", "#main");
   });
 
-  test("baseline security headers are sent", async ({ request }) => {
+  test("security headers are sent", async ({ request }) => {
     const headers = (await request.get("/")).headers();
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["x-frame-options"]).toBe("DENY");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["x-powered-by"]).toBeUndefined();
+    expect(headers["strict-transport-security"]).toBe("max-age=63072000; includeSubDomains");
+    const csp = headers["content-security-policy"] ?? "";
+    for (const directive of [
+      "default-src 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ]) {
+      expect(csp).toContain(directive);
+    }
+    // The production build never allows eval.
+    expect(csp).not.toContain("unsafe-eval");
   });
 });
 

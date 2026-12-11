@@ -5,6 +5,7 @@
  */
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { todayCalendarDate } from "@/domain/calendar-date";
 import { TREE_PUBLIC_ID_PATTERN } from "@/domain/identifiers";
 import type { ProjectInput } from "@/domain/schemas";
 import {
@@ -41,7 +42,8 @@ import { listRecordEdits, listStatusChanges } from "./status-changes";
 import { getTreeProfile } from "./trees";
 
 let db: Database;
-const TODAY = "2026-12-10";
+// Corrections are dated by the clock, so visits in these tests use the real date too.
+const TODAY = todayCalendarDate();
 
 beforeAll(async () => {
   db = await createSeededTestDatabase();

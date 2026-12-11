@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AtlasDefs } from "@/components/geo/atlas-defs";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -6,6 +7,7 @@ import { SiteHeader } from "./site-header";
 export function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <>
+      <AtlasDefs />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
         {children}

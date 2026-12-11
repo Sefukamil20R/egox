@@ -10,7 +10,7 @@ import "server-only";
  *   ADMIN_PASSCODE: a copied database cannot be used to sign in, and changing
  *   either setting ends every session at once.
  * - Sessions end eight hours after sign-in (not extended by activity), on
- *   sign-out, or with "sign out everywhere".
+ *   sign-out, or with "sign out of all devices".
  * - `requireAdmin()` is the authorization check. Every admin page, layout and
  *   server action calls it; proxy middleware is never relied on.
  */

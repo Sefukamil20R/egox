@@ -1,13 +1,7 @@
 import { useId } from "react";
 import { cn } from "@/lib/utils";
-import {
-  ATLAS_HEIGHT,
-  ATLAS_WIDTH,
-  COUNTRY_PATH,
-  LAKE_PATHS,
-  REGION_PATHS,
-  RIVER_PATHS,
-} from "./atlas-geometry";
+import { ATLAS_IDS } from "./atlas-defs";
+import { ATLAS_HEIGHT, ATLAS_WIDTH, REGION_PATHS } from "./atlas-geometry";
 
 export type AtlasTone = "dark" | "light";
 
@@ -38,6 +32,7 @@ const TONES = {
  * The country from OpenStreetMap boundaries: land with a fine dot texture,
  * regional borders, and Natural Earth rivers and lakes. Decorative; meaning is carried by the
  * markers and lists that accompany it. `viewBox` can crop to a region.
+ * The geometry itself comes from `AtlasDefs`, which the page renders once.
  */
 export function AtlasSvg({
   tone = "dark",
@@ -78,50 +73,36 @@ export function AtlasSvg({
           <stop offset="100%" stopColor="transparent" />
         </radialGradient>
         <clipPath id={`land-${id}`}>
-          <path d={COUNTRY_PATH} />
+          <use href={`#${ATLAS_IDS.country}`} />
         </clipPath>
       </defs>
-      <path d={COUNTRY_PATH} fill={c.land} />
+      <use href={`#${ATLAS_IDS.country}`} fill={c.land} />
       <g clipPath={`url(#land-${id})`}>
         <rect width={ATLAS_WIDTH} height={ATLAS_HEIGHT} fill={`url(#dots-${id})`} />
         <rect width={ATLAS_WIDTH} height={ATLAS_HEIGHT} fill={`url(#glow-${id})`} />
-        {RIVER_PATHS.map((river, index) => (
-          <path
-            key={index}
-            d={river.d}
-            fill="none"
-            stroke={c.river}
-            strokeWidth={river.major ? 1.6 : 1}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity={river.major ? 0.9 : 0.6}
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
+        <g fill="none" stroke={c.river} strokeLinecap="round" strokeLinejoin="round">
+          <use href={`#${ATLAS_IDS.riversMajor}`} strokeWidth={1.6} opacity={0.9} />
+          <use href={`#${ATLAS_IDS.riversMinor}`} strokeWidth={1} opacity={0.6} />
+        </g>
         {REGION_PATHS.map((region) => (
-          <path
+          <use
             key={region.name}
-            d={region.d}
+            href={`#${ATLAS_IDS.region(region.name)}`}
             fill={region.name === highlightRegion ? c.regionHighlight : "transparent"}
-            fillRule="evenodd"
             stroke={c.region}
             strokeWidth={0.9}
             strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
             className="transition-[fill] duration-500"
           />
         ))}
-        {LAKE_PATHS.map((d, index) => (
-          <path key={index} d={d} fill={c.lake} />
-        ))}
+        <use href={`#${ATLAS_IDS.lakes}`} fill={c.lake} />
       </g>
-      <path
-        d={COUNTRY_PATH}
+      <use
+        href={`#${ATLAS_IDS.country}`}
         fill="none"
         stroke={c.landEdge}
         strokeWidth={1.25}
         strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
       />
       {children}
     </svg>

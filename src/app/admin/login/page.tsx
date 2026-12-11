@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/brand/logo";
+import { AtlasDefs } from "@/components/geo/atlas-defs";
 import { AtlasSvg } from "@/components/geo/atlas-svg";
 import { getAdminSession } from "@/server/admin/session";
 import { getServerEnv } from "@/server/env";
@@ -16,6 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
 
   return (
     <div className="grid min-h-dvh grid-cols-1 bg-white lg:grid-cols-2">
+      <AtlasDefs />
       {/* Brand panel: a short band on phones, half the screen on large ones. */}
       <aside className="on-dark relative flex flex-col overflow-hidden bg-canopy-950 px-6 py-6 sm:px-10 lg:min-h-dvh lg:px-14 lg:py-10">
         <Link href="/" aria-label="E-GOX home" className="relative z-10 w-fit rounded-lg">
