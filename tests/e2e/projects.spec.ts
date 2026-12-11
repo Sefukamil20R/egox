@@ -13,6 +13,16 @@ async function chooseFilter(page: Page, menu: RegExp, option: RegExp) {
 }
 
 test.describe("home page", () => {
+  test("the hero omits its project, tree and monitoring quick links", async ({ page }) => {
+    await page.goto("/");
+    const hero = page.getByRole("region", { name: "Environmental progress, made visible." });
+    await expect(
+      hero.getByRole("link", {
+        name: /Explore project locations|Identify trees through QR tags|Follow their progress through real monitoring records/,
+      }),
+    ).toHaveCount(0);
+  });
+
   test("a marker on the hero map previews and opens its project", async ({ page }) => {
     await page.goto("/");
     const markers = page.getByRole("list", { name: "Projects on the map" });
@@ -32,6 +42,24 @@ test.describe("home page", () => {
     await page.getByRole("link", { name: "View project" }).click();
     await expect(page).toHaveURL(/\/projects\/lake-tana-shoreline-buffer$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lake Tana Shoreline Buffer");
+  });
+
+  test("the hero atlas tours projects until the visitor selects one", async ({ page }) => {
+    await page.goto("/");
+    const markers = page.getByRole("list", { name: "Projects on the map" });
+    const touring = markers.locator('button[data-tour="true"]');
+    await expect(touring).toHaveCount(1);
+    const first = await touring.getAttribute("aria-label");
+    if (!first) throw new Error("The toured marker has no accessible label.");
+    await expect(touring).not.toHaveAttribute("aria-label", first, { timeout: 8000 });
+    await expect(page.getByRole("article", { name: /selected on the map/ })).toHaveCount(0);
+
+    const lakeTana = markers.getByRole("button", { name: /Lake Tana Shoreline Buffer/ });
+    await lakeTana.click();
+    await expect(lakeTana).toHaveAttribute("aria-pressed", "true");
+    await expect(touring).toHaveCount(0);
+    await page.waitForTimeout(3500);
+    await expect(lakeTana).toHaveAttribute("aria-pressed", "true");
   });
 
   test("the tree section shows a scannable tag for its tree", async ({ page }) => {
@@ -94,25 +122,12 @@ test.describe("home page", () => {
 });
 
 test.describe("home page closing panel", () => {
-  test("a region opens the map focused on that region", async ({ page }) => {
+  test("the closing section leads to the About page", async ({ page }) => {
     await page.goto("/");
-    const panel = page.getByRole("region", { name: "Keep exploring" });
-    const first = panel.getByRole("link", { name: /projects?$/ }).first();
-    const region = (await first.textContent())!.replace(/\d+ projects?$/, "").trim();
-    await first.click();
-    await expect(page).toHaveURL(
-      new RegExp(`/map\\?region=${encodeURIComponent(region).replace(/%20/g, "\\+")}$`),
-    );
-  });
-
-  test("an example question opens the assistant and asks it once", async ({ page }) => {
-    await page.goto("/");
-    await page
-      .getByRole("region", { name: "Keep exploring" })
-      .getByRole("link", { name: "What does a paused project mean?" })
-      .click();
-    await expect(page).toHaveURL(/\/assistant$/);
-    await expect(page.getByText("What does a paused project mean?").first()).toBeVisible();
+    const section = page.getByRole("region", { name: "What makes E-GOX different." });
+    await expect(section.getByRole("listitem")).toHaveCount(4);
+    await section.getByRole("link", { name: "Discover how E-GOX works" }).click();
+    await expect(page).toHaveURL(/\/about$/);
   });
 
   test("the assistant ignores questions that are not its own examples", async ({ page }) => {

@@ -1,5 +1,7 @@
 import {
   ArrowRight,
+  Fingerprint,
+  Layers,
   CalendarCheck,
   FolderTree,
   Map as MapIcon,
@@ -53,17 +55,6 @@ import { getTreeProfile, listTrees } from "@/server/repositories/trees";
 import { buttonVariants } from "@/components/ui/button";
 import { inputVariants } from "@/components/ui/input";
 
-/** The hero's three ways in, each a link to where it happens. */
-const HERO_ACTIONS = [
-  { icon: MapIcon, label: "Explore project locations", href: MAP_VIEW_HREF },
-  { icon: QrCode, label: "Identify trees through QR tags", href: "/#tree-identity" as Route },
-  {
-    icon: CalendarCheck,
-    label: "Follow their progress through real monitoring records",
-    href: `/trees/${HOME_FEATURES.recordTreePublicId}` as Route,
-  },
-];
-
 const TREE_STEPS = [
   {
     icon: ScanLine,
@@ -96,13 +87,6 @@ export default async function HomePage() {
     .filter((project): project is ProjectSummary => !!project);
   const recordQr = recordTree ? treeQr(recordTree.publicId) : null;
   const regionCount = new Set(projects.map((project) => project.region)).size;
-  const regionTotals = new Map<(typeof projects)[number]["region"], number>();
-  for (const project of projects) {
-    regionTotals.set(project.region, (regionTotals.get(project.region) ?? 0) + 1);
-  }
-  const topRegions = [...regionTotals]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 3);
   const latestVisit = recordTree ? historyEntries(recordTree.events)[0] : undefined;
 
   const stageCounts = Object.fromEntries(
@@ -157,32 +141,12 @@ export default async function HomePage() {
               </span>
             </h1>
             <p className="mt-6 font-display text-xl leading-snug font-medium text-white motion-safe:animate-[intro-up_0.8s_var(--ease-out-soft)_calc(var(--intro-delay,0s)_+_0.55s)_both] md:text-[1.375rem]">
-              One open record for every project, tree and field visit.
+              A clearer picture of Ethiopia&apos;s greener future.
             </p>
-            <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-mint motion-safe:animate-[intro-up_0.8s_var(--ease-out-soft)_calc(var(--intro-delay,0s)_+_0.66s)_both]">
-              Discover environmental projects across Ethiopia.
+            <p className="mt-6 max-w-md text-lg leading-[1.8] text-mint motion-safe:animate-[intro-up_0.8s_var(--ease-out-soft)_calc(var(--intro-delay,0s)_+_0.66s)_both]">
+              Bringing environmental action into focus. Connecting places, people and the progress
+              shaping our environment.
             </p>
-            <ul className="relative mt-4 flex max-w-md flex-col gap-1 before:absolute before:top-4 before:bottom-4 before:left-[0.9375rem] before:w-px before:bg-gradient-to-b before:from-lime/50 before:via-lime/25 before:to-transparent">
-              {HERO_ACTIONS.map(({ icon: Icon, label, href }, index) => (
-                <li
-                  key={label}
-                  className="motion-safe:animate-[intro-up_0.7s_var(--ease-out-soft)_both]"
-                  style={{
-                    animationDelay: `calc(var(--intro-delay, 0s) + ${0.78 + index * 0.1}s)`,
-                  }}
-                >
-                  <Link
-                    href={href}
-                    className="group relative flex items-center gap-3.5 rounded-xl py-1.5 pr-3 text-[0.9375rem] text-white/90 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-lime"
-                  >
-                    <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full border border-lime/30 bg-canopy-950 text-lime transition-[background-color,color,scale] duration-300 group-hover:scale-110 group-hover:bg-lime group-hover:text-canopy-950">
-                      <Icon aria-hidden="true" className="size-4" />
-                    </span>
-                    <span className="underline-grow">{label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
             <div className="mt-8 grid grid-cols-1 gap-3 motion-safe:animate-[intro-up_0.8s_var(--ease-out-soft)_calc(var(--intro-delay,0s)_+_1.1s)_both] sm:flex sm:flex-wrap">
               <Link
                 href={MAP_VIEW_HREF}
@@ -492,13 +456,14 @@ export default async function HomePage() {
                 ))}
               </ol>
               <Form action="/trees" className="mt-9 max-w-lg">
-                <label htmlFor="tag-lookup" className="font-semibold text-ink">
+                <label htmlFor="tag-lookup" className="text-sm font-semibold text-ink">
                   Holding a tree tag?
                 </label>
-                <p id="tag-lookup-hint" className="mt-1 text-[0.9375rem] text-ink-soft">
-                  Type the ID printed under the code.
-                </p>
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                <div className="relative mt-3">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-muted"
+                  />
                   <input
                     id="tag-lookup"
                     name="q"
@@ -507,30 +472,28 @@ export default async function HomePage() {
                     maxLength={80}
                     autoComplete="off"
                     spellCheck={false}
-                    aria-describedby="tag-lookup-hint"
-                    placeholder="Tree ID, such as EGX-T-W4NZ2A"
+                    placeholder="Type the ID, e.g. EGX-T-W4NZ2A"
                     className={inputVariants({
+                      size: "lg",
                       className:
-                        "font-mono uppercase placeholder:font-sans placeholder:normal-case sm:flex-1",
+                        "pr-36 pl-11 font-mono uppercase shadow-soft placeholder:font-sans placeholder:normal-case",
                     })}
                   />
-                  <button type="submit" className={buttonVariants({ variant: "outline" })}>
-                    <Search aria-hidden="true" />
+                  <button
+                    type="submit"
+                    className={buttonVariants({
+                      size: "sm",
+                      className: "absolute top-1/2 right-1.5 -translate-y-1/2",
+                    })}
+                  >
                     Find the tree
                   </button>
                 </div>
               </Form>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <Link
-                  href={treeHref(recordTree.publicId)}
-                  className={buttonVariants({ size: "lg", className: "group" })}
-                >
+              <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3">
+                <ArrowLink href={treeHref(recordTree.publicId)}>
                   Open this tree&rsquo;s profile
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="size-4 transition-transform duration-200 group-hover:translate-x-1"
-                  />
-                </Link>
+                </ArrowLink>
                 <ArrowLink href="/trees">Browse all trees</ArrowLink>
               </div>
             </InView>
@@ -558,49 +521,59 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Where to go next: the map, or a question */}
-      <section aria-label="Keep exploring" className="page-container pb-20 md:pb-28">
-        <div className="on-dark overflow-hidden rounded-[2rem] canopy-backdrop text-white">
-          <InView className="reveal-stagger grid grid-cols-1 lg:grid-cols-2">
-            <ExploreColumn
-              icon={MapIcon}
-              title="Explore the environmental landscape."
-              lede="Zoom across Ethiopia's regions, filter by kind of work, stage and region, and open any project from its marker."
-              listLabel="Start from a region"
-              rows={topRegions.map(([region, count]) => ({
-                label: region,
-                meta: `${count} ${count === 1 ? "project" : "projects"}`,
-                href: `${MAP_VIEW_HREF}${projectFiltersToQueryString({ region })}` as Route,
-              }))}
-            />
-            <ExploreColumn
-              icon={MessageSquareText}
-              title="The knowledge behind the records."
-              lede="The assistant answers from these records and a short list of reviewed sources, and shows where every answer comes from."
-              listLabel="Try a question"
-              rows={HOME_QUESTIONS.map((question) => ({
-                label: question,
-                href: `/assistant?q=${encodeURIComponent(question)}` as Route,
-              }))}
-              className="border-t border-white/10 lg:border-t-0 lg:border-l"
-            />
-          </InView>
-          <div className="flex flex-col gap-5 border-t border-white/10 px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-12">
-            <p className="max-w-xl text-[0.9375rem] leading-relaxed text-mint">
-              {projects.length} projects, {trees.length} tagged trees and every monitoring visit, in
-              one open record.
-            </p>
-            <Link
-              href={MAP_VIEW_HREF}
-              className={buttonVariants({
-                variant: "signal",
-                size: "lg",
-                className: "group shrink-0 self-start sm:self-auto",
-              })}
+      {/* What sets E-GOX apart, and the way into the full story on About */}
+      <section aria-labelledby="different-title" className="page-container pb-20 md:pb-28">
+        <div className="on-dark relative overflow-hidden rounded-[2rem] canopy-backdrop px-6 py-12 text-white sm:px-10 md:px-14 md:py-16">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-32 -left-32 size-96 rounded-full border border-white/[0.05]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -left-16 size-64 rounded-full border border-lime/10"
+          />
+          <div className="relative grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="flex flex-col items-start lg:col-span-5">
+              <p className="text-sm font-semibold text-lime">Why E-GOX</p>
+              <h2
+                id="different-title"
+                className="mt-4 font-display text-display-md leading-[1.05] font-semibold md:text-display-lg"
+              >
+                <RevealWords text="What makes E-GOX different." />
+              </h2>
+              <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-mint">
+                A planting is easy to announce. E-GOX is built for everything that comes after it:
+                where the work is, every tree it planted, and how each one is doing.
+              </p>
+              <Link
+                href="/about"
+                className={buttonVariants({
+                  variant: "signal",
+                  size: "lg",
+                  className: "group mt-8",
+                })}
+              >
+                Discover how E-GOX works
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
+            <InView
+              as="ul"
+              className="reveal-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7"
             >
-              <MapIcon aria-hidden="true" />
-              Explore the map
-            </Link>
+              {DIFFERENCES.map(({ icon: Icon, title, detail }) => (
+                <li
+                  key={title}
+                  className="group rounded-card border border-white/10 bg-white/[0.04] p-6 transition-[border-color,background-color,translate] duration-300 hover:-translate-y-1 hover:border-lime/30 hover:bg-white/[0.07] motion-reduce:hover:translate-y-0"
+                >
+                  <span className="flex size-11 items-center justify-center rounded-2xl bg-lime text-canopy-950 shadow-glow transition-transform duration-300 group-hover:scale-110">
+                    <Icon aria-hidden="true" className="size-5" />
+                  </span>
+                  <p className="mt-5 font-display text-xl font-semibold text-white">{title}</p>
+                  <p className="mt-2 text-[0.9375rem] leading-relaxed text-mint">{detail}</p>
+                </li>
+              ))}
+            </InView>
           </div>
         </div>
       </section>
@@ -608,61 +581,31 @@ export default async function HomePage() {
   );
 }
 
-/** Example questions on the homepage; each opens the assistant and asks it. */
-const HOME_QUESTIONS = [
-  "Which trees need attention?",
-  "What does a paused project mean?",
-  "When is the main rainy season in Ethiopia?",
+/** What sets E-GOX apart; every point is something the product actually does. */
+const DIFFERENCES = [
+  {
+    icon: Fingerprint,
+    title: "Every tree has an identity",
+    detail: "A permanent ID and a QR tag that opens the tree's public profile, no app needed.",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Every visit is dated",
+    detail: "Monitoring visits stay in order, with setbacks and losses kept, never rewritten.",
+  },
+  {
+    icon: Layers,
+    title: "One record, everywhere",
+    detail:
+      "The map, the directories and every profile read the same record, so they always agree.",
+  },
+  {
+    icon: MessageSquareText,
+    title: "Answers that show their sources",
+    detail:
+      "The assistant cites the records and reviewed publications it uses, and says when they don't cover a question.",
+  },
 ];
-
-/** One way into the records, in the closing panel: a short list of real starting points. */
-function ExploreColumn({
-  icon: Icon,
-  title,
-  lede,
-  listLabel,
-  rows,
-  className,
-}: {
-  icon: typeof QrCode;
-  title: string;
-  lede: string;
-  listLabel: string;
-  rows: { label: string; meta?: string; href: Route }[];
-  className?: string;
-}) {
-  return (
-    <div className={`flex flex-col px-6 py-10 sm:px-10 sm:py-12 lg:px-12 ${className ?? ""}`}>
-      <span className="flex size-11 items-center justify-center rounded-2xl bg-white/[0.08] text-lime">
-        <Icon aria-hidden="true" className="size-5" />
-      </span>
-      <h2 className="mt-6 font-display text-display-sm font-semibold md:text-display-md">
-        <RevealWords text={title} />
-      </h2>
-      <p className="mt-4 max-w-md leading-relaxed text-mint lg:min-h-[4.875rem]">{lede}</p>
-      <p className="mt-8 text-sm font-semibold text-white">{listLabel}</p>
-      <ul className="mt-2 border-t border-white/10">
-        {rows.map((row) => (
-          <li key={row.label} className="border-b border-white/[0.08]">
-            <Link
-              href={row.href}
-              className="group flex min-h-12 items-center justify-between gap-4 py-2.5 text-[0.9375rem] text-white/90 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-950"
-            >
-              {row.label}
-              <span className="flex shrink-0 items-center gap-3 text-sm text-mint-muted tabular-nums">
-                {row.meta}
-                <ArrowRight
-                  aria-hidden="true"
-                  className="size-4 transition-[color,transform] duration-200 group-hover:text-lime motion-safe:group-hover:translate-x-0.5"
-                />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 /** One layer of the record in the homepage diagram, with a link to where it lives. */
 function RecordLayer({

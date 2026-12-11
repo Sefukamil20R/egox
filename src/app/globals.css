@@ -876,3 +876,31 @@ html.intro-playing {
     transform: translate(-50%, 0);
   }
 }
+
+/* Hero atlas tour: the faint route between projects flows slowly, and the
+   hop to the project being shown draws in and keeps moving. */
+.atlas-route {
+  animation: route-flow 6s linear infinite;
+}
+.atlas-hop {
+  animation:
+    hop-in 0.7s var(--ease-out-soft) both,
+    route-flow 1.2s linear infinite;
+  filter: drop-shadow(0 0 4px rgb(183 243 107 / 0.8));
+}
+@keyframes route-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes hop-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-route,
+  .atlas-hop {
+    animation: none;
+  }
+}

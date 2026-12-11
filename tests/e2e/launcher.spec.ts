@@ -101,7 +101,6 @@ test.describe("assistant launcher", () => {
     await page.goto("/about");
     await launcher(page).click();
     const panel = page.getByRole("dialog", { name: "Ask the record." });
-    await expect(panel.getByText(/sent to Google's Gemini API/)).toBeVisible();
     const box = panel.getByRole("textbox", { name: "Your question" });
     await box.fill("What is agroforestry?");
     await box.press("Enter");

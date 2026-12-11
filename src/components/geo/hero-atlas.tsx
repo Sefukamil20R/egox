@@ -39,9 +39,10 @@ export function HeroAtlas({
   projects: AtlasProject[];
   initialSlug?: string;
 }) {
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(
-    initialSlug ?? projects[0]?.slug ?? null,
-  );
+  // No project is open at first: the map tours them instead (below).
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [tourIndex, setTourIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const markers = useRef(new Map<string, HTMLElement>());
   const beams = useRef(new Map<string, HTMLElement>());
@@ -95,6 +96,26 @@ export function HeroAtlas({
       .map((project, index) => [project.slug, index]),
   );
 
+  // The tour visits projects in planting order, starting from the lead project.
+  const tour = [...projects].sort(
+    (a, b) => (plantOrder.get(a.slug) ?? 0) - (plantOrder.get(b.slug) ?? 0),
+  );
+  const leadIndex = Math.max(
+    0,
+    tour.findIndex((project) => project.slug === initialSlug),
+  );
+  const touring = tour[(leadIndex + tourIndex) % tour.length];
+  const previous = tour[(leadIndex + tourIndex - 1 + tour.length) % tour.length];
+
+  // Every few seconds the tour moves on, while nothing is open, the pointer is
+  // not over the map and the visitor has not asked for reduced motion.
+  useEffect(() => {
+    if (selectedSlug || paused || tour.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setTourIndex((index) => index + 1), 2800);
+    return () => window.clearInterval(timer);
+  }, [selectedSlug, paused, tour.length]);
+
   const selected = projects.find((project) => project.slug === selectedSlug) ?? null;
   const position = selected ? atlasPercent(selected) : null;
   const cardOnLeft = position ? position.left > 52 : false;
@@ -110,11 +131,52 @@ export function HeroAtlas({
 
   return (
     <div className="flex flex-col gap-6">
-      <div ref={stage} className="atlas-stage relative mx-auto w-full max-w-[40rem] lg:max-w-none">
+      <div
+        ref={stage}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        className="atlas-stage relative mx-auto w-full max-w-[40rem] lg:max-w-none"
+      >
         <div className="atlas-plane">
           <div className="atlas-slab">
-            <AtlasSvg tone="dark" highlightRegion={selected?.region} />
+            <AtlasSvg tone="dark" highlightRegion={(selected ?? touring)?.region} />
           </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 size-full overflow-visible"
+          >
+            <polyline
+              points={tour
+                .map((project) => {
+                  const { left, top } = atlasPercent(project);
+                  return `${left},${top}`;
+                })
+                .join(" ")}
+              fill="none"
+              stroke="rgb(183 243 107 / 0.16)"
+              strokeWidth={1}
+              strokeDasharray="2 5"
+              vectorEffect="non-scaling-stroke"
+              className="atlas-route"
+            />
+            {touring && previous && !selectedSlug && (
+              <line
+                key={touring.slug}
+                x1={atlasPercent(previous).left}
+                y1={atlasPercent(previous).top}
+                x2={atlasPercent(touring).left}
+                y2={atlasPercent(touring).top}
+                stroke="var(--color-lime)"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeDasharray="6 6"
+                vectorEffect="non-scaling-stroke"
+                className="atlas-hop"
+              />
+            )}
+          </svg>
 
           <ul
             aria-label="Projects on the map"
@@ -127,7 +189,8 @@ export function HeroAtlas({
               return (
                 <li
                   key={project.slug}
-                  className="absolute [transform-style:preserve-3d]"
+                  data-tour={!selectedSlug && touring?.slug === project.slug ? "true" : undefined}
+                  className="group/marker absolute [transform-style:preserve-3d]"
                   style={{ left: `${left}%`, top: `${top}%` }}
                 >
                   <div
@@ -148,6 +211,9 @@ export function HeroAtlas({
                     <button
                       type="button"
                       aria-pressed={isSelected}
+                      data-tour={
+                        !selectedSlug && touring?.slug === project.slug ? "true" : undefined
+                      }
                       aria-label={`${project.name}, ${PROJECT_STATUS_INFO[project.status].label.toLowerCase()}`}
                       ref={(node) => {
                         if (node) markers.current.set(project.slug, node);
@@ -190,18 +256,18 @@ export function HeroAtlas({
                           style={{ borderColor: color }}
                         />
                       )}
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 translate-y-1 rounded-lg bg-canopy-950/95 px-2.5 py-1.5 text-left whitespace-nowrap opacity-0 shadow-float ring-1 ring-white/10 transition-[opacity,translate] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:block"
-                      >
-                        <span className="block text-[0.8125rem] font-semibold text-white">
-                          {project.name}
-                        </span>
-                        <span className="block text-xs text-mint">
-                          {project.locality}, {project.region}
-                        </span>
-                      </span>
                     </button>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-3 left-0 z-20 -translate-x-1/2 translate-y-1 rounded-lg bg-canopy-950/95 px-2.5 py-1.5 text-left whitespace-nowrap opacity-0 shadow-float ring-1 ring-lime/25 transition-[opacity,translate] duration-300 group-hover/marker:translate-y-0 group-hover/marker:opacity-100 group-has-[:focus-visible]/marker:translate-y-0 group-has-[:focus-visible]/marker:opacity-100 group-data-[tour=true]/marker:translate-y-0 group-data-[tour=true]/marker:opacity-100"
+                    >
+                      <span className="block text-[0.8125rem] font-semibold text-white">
+                        {project.name}
+                      </span>
+                      <span className="block text-xs text-mint">
+                        {project.locality}, {project.region}
+                      </span>
+                    </span>
                   </div>
                 </li>
               );

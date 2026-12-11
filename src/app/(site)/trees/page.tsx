@@ -1,14 +1,19 @@
 import { ArrowUpRight, SearchX } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { InView } from "@/components/motion/in-view";
 import { treeHref } from "@/components/trees/links";
-import { VisitRings } from "@/components/trees/visit-rings";
 import { TreeFilters } from "@/components/trees/tree-filters";
-import { StatusDot, TREE_STATUS_TONE, TreeStatusBadge } from "@/components/ui/status-badge";
+import {
+  StatusDot,
+  TREE_STATUS_COLOR,
+  TREE_STATUS_TONE,
+  TreeStatusBadge,
+} from "@/components/ui/status-badge";
 import { formatCalendarDate } from "@/domain/calendar-date";
 import type { TreeListItem } from "@/domain/records";
-import { ringSeed, type VisitRing } from "@/domain/visit-rings";
+import type { VisitRing } from "@/domain/visit-rings";
 import { TREE_STATUS_INFO, TREE_STATUSES } from "@/domain/tree";
 import {
   hasActiveTreeFilters,
@@ -96,18 +101,28 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
         <h2 id="trees-results" className="sr-only">
           Results
         </h2>
-        <p role="status" className="mb-4 text-sm text-ink-muted">
-          {filtered ? (
-            <>
-              <strong className="font-semibold text-ink">{results.length}</strong> of {total} trees
-              match
-            </>
-          ) : (
-            <>
-              Showing all <strong className="font-semibold text-ink">{total}</strong> trees
-            </>
-          )}
-        </p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <p role="status" className="text-sm text-ink-muted">
+            {filtered ? (
+              <>
+                <strong className="font-semibold text-ink">{results.length}</strong> of {total}{" "}
+                trees match
+              </>
+            ) : (
+              <>
+                Showing all <strong className="font-semibold text-ink">{total}</strong> trees
+              </>
+            )}
+          </p>
+          <p className="flex items-center gap-2 text-[0.8125rem] text-ink-muted">
+            <span aria-hidden="true" className="flex items-center">
+              <span className="size-2 rounded-full bg-status-done" />
+              <span className="h-px w-2 bg-line-strong" />
+              <span className="size-2.5 rounded-full bg-status-active" />
+            </span>
+            Each dot is a dated visit, coloured by the condition seen; the larger one is the latest.
+          </p>
+        </div>
         {results.length > 0 ? (
           <InView as="ul" className="reveal-stagger grid grid-cols-1 gap-4 lg:grid-cols-2">
             {results.map((tree, index) => (
@@ -155,19 +170,35 @@ function TreeCard({
   const visits = `${tree.visitCount} ${tree.visitCount === 1 ? "visit" : "visits"}`;
   return (
     <article className="group relative flex w-full gap-4 rounded-card border border-line bg-white p-4 transition-[translate,box-shadow,border-color] duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-0.5 hover:border-canopy-600/25 hover:shadow-float has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-canopy-600 motion-reduce:hover:translate-y-0 sm:gap-6 sm:p-5">
-      <div className="relative flex size-24 shrink-0 items-center justify-center self-start rounded-2xl bg-cloud sm:size-32">
-        {rings.length > 0 ? (
-          <VisitRings
-            rings={rings}
-            seed={ringSeed(tree.publicId)}
-            surface="light"
-            weight={4}
-            delay={0.15 + Math.min(order, 8) * 0.07}
-            label={`Visit rings: ${visits}, one ring per visit`}
-            className="size-[78%] transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-110 group-hover:rotate-[24deg] motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0"
-          />
-        ) : (
-          <span className="px-2 text-center text-xs text-ink-muted">No visits yet</span>
+      <div
+        role="img"
+        aria-label={`${visits}: ${rings.map((ring) => TREE_STATUS_INFO[ring.condition].label.toLowerCase()).join(", ") || "none yet"}`}
+        className="flex w-24 shrink-0 flex-col items-center justify-center self-start rounded-2xl bg-cloud px-2 py-4 text-center transition-colors duration-300 group-hover:bg-lime/20 sm:w-32 sm:py-5"
+      >
+        <span className="font-display text-4xl leading-none font-semibold text-ink tabular-nums sm:text-5xl">
+          {tree.visitCount}
+        </span>
+        <span className="mt-1.5 text-xs font-medium text-ink-muted">
+          {tree.visitCount === 1 ? "visit" : "visits"}
+        </span>
+        {rings.length > 0 && (
+          <span className="mt-3 flex items-center">
+            {rings.map((ring, index) => (
+              <span key={ring.id} className="flex items-center">
+                {index > 0 && <span className="h-px w-1.5 bg-line-strong sm:w-2" />}
+                <span
+                  className={cn(
+                    "block rounded-full motion-safe:animate-[plant_0.5s_cubic-bezier(0.2,0.9,0.3,1.2)_both]",
+                    index === rings.length - 1 ? "size-3 ring-2 ring-white" : "size-2",
+                  )}
+                  style={{
+                    backgroundColor: TREE_STATUS_COLOR[ring.condition],
+                    animationDelay: `${0.2 + Math.min(order, 8) * 0.05 + index * 0.06}s`,
+                  }}
+                />
+              </span>
+            ))}
+          </span>
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">

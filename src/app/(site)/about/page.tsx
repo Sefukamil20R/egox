@@ -20,7 +20,7 @@ import {
   Type,
   Waves,
 } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { HOME_FEATURES } from "@/config/editorial";
 import { TREE_STATUS_INFO } from "@/domain/tree";
 import { getDb } from "@/server/db";
@@ -318,18 +318,6 @@ export default async function AboutPage() {
               </li>
             ))}
           </InView>
-          {tree && (
-            <p className="mt-6 text-sm text-mint-muted">
-              Shown with one record from the register:{" "}
-              <Link
-                href={`/trees/${tree.publicId}` as Route}
-                className="font-semibold text-lime underline-offset-4 hover:underline"
-              >
-                <i>{tree.species}</i>, {tree.publicId}
-              </Link>
-              .
-            </p>
-          )}
         </div>
       </section>
 
@@ -482,23 +470,22 @@ export default async function AboutPage() {
 
       {/* Questions people ask, answered plainly. */}
       <section aria-labelledby="faq" className="scroll-mt-28 py-20 md:py-28">
-        <div className="page-container grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-4">
-            <h2 id="faq" className="font-display text-display-lg font-semibold text-ink">
-              <RevealWords text="Questions, answered plainly." />
-            </h2>
-            <p className="mt-5 text-lede text-ink-soft">
-              What a record can tell you, and what it can&apos;t.
-            </p>
-            <Link
-              href="/assistant"
-              className={buttonVariants({ variant: "outline", className: "mt-8" })}
-            >
+        <div className="page-container">
+          <div className="flex max-w-4xl flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <div className="max-w-2xl">
+              <h2 id="faq" className="font-display text-display-lg font-semibold text-ink">
+                <RevealWords text="Questions, answered plainly." />
+              </h2>
+              <p className="mt-5 text-lede text-ink-soft">
+                What a record can tell you, and what it can&apos;t.
+              </p>
+            </div>
+            <Link href="/assistant" className={buttonVariants({ variant: "outline" })}>
               Ask the assistant
               <ArrowRight aria-hidden="true" />
             </Link>
           </div>
-          <InView className="reveal-stagger flex flex-col gap-3 lg:col-span-8">
+          <InView className="reveal-stagger mt-12 flex max-w-4xl flex-col gap-3">
             {faqs.map(({ question, answer }) => (
               <details
                 key={question}

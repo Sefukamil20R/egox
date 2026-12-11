@@ -85,13 +85,6 @@ export function AssistantLauncher() {
     router.push(FULL_PAGE);
   };
 
-  const notice =
-    provider === undefined
-      ? "Nothing you ask is saved on E-GOX."
-      : provider
-        ? "Questions are sent to Google's Gemini API to write answers; on the free tier Google may use them to improve its products. Please don't include personal details."
-        : "Questions are matched against E-GOX's own sources and aren't sent to any AI service. Nothing is saved.";
-
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
@@ -241,7 +234,6 @@ export function AssistantLauncher() {
               compact
               busy={busy}
               onAsk={submit}
-              notice={notice}
               ref={inputRef}
             />
             <button

@@ -40,3 +40,10 @@ npm-debug.log*
 /docs/IMPLEMENTATION_PLAN.md
 /docs/reference/
 *.pdf
+
+# AI coding-assistant files and skills: local only, never published
+/AGENTS.md
+skills-lock.json
+.agents/
+.cursor/
+.codex/
