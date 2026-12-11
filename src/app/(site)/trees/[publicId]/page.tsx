@@ -8,6 +8,7 @@ import { projectHref } from "@/components/projects/links";
 import { ConditionTimeline } from "@/components/trees/condition-timeline";
 import { treeHref } from "@/components/trees/links";
 import { TreeQrTag } from "@/components/trees/tree-qr-tag";
+import { VisitRings } from "@/components/trees/visit-rings";
 import { CategoryLabel } from "@/components/ui/category-label";
 import { Coordinates } from "@/components/ui/provenance";
 import {
@@ -22,6 +23,7 @@ import { TREE_STATUS_INFO } from "@/domain/tree";
 import { describeEditedFields } from "@/domain/admin";
 import { treeRecordHistory } from "@/domain/record-history";
 import { ageLabel, historyEntries } from "@/domain/tree-history";
+import { ringSeed, visitRings } from "@/domain/visit-rings";
 import { getDb } from "@/server/db";
 import { treeQr } from "@/server/qr";
 import { listRecordEdits, listStatusChanges } from "@/server/repositories/status-changes";
@@ -78,6 +80,34 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
   const siblings = siblingRows.filter((other) => other.id !== tree.id);
   // Registration, manual corrections and edits; visits are listed above.
   const recordChanges = treeRecordHistory([], changes, edits);
+
+  const rings = visitRings(tree.plantedOn, tree.events);
+  const ringCaptions = Object.fromEntries(
+    rings.map((ring) => [
+      ring.id,
+      `${formatCalendarDate(ring.date)} · ${TREE_STATUS_INFO[ring.condition].label}`,
+    ]),
+  );
+  const conditionsSeen = [...new Set(rings.map((ring) => ring.condition))];
+  const locator = (
+    <figure>
+      <div className="overflow-hidden rounded-card border border-white/[0.08]">
+        <ProjectLocator
+          location={tree}
+          status={tree.project?.status ?? "in_progress"}
+          zoom={4}
+          labelSize={0.55}
+          className="aspect-[4/3]"
+        />
+      </div>
+      <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-mint">
+        <span>
+          {tree.locality}, {tree.region}
+        </span>
+        <Coordinates value={tree} className="shrink-0 text-mint-muted" />
+      </figcaption>
+    </figure>
+  );
 
   const facts = [
     { term: "Planted", value: formatCalendarDate(tree.plantedOn) },
@@ -149,23 +179,33 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
               {TREE_STATUS_INFO[tree.status].description}
             </p>
           </div>
-          <figure className="animate-rise [animation-delay:120ms] lg:col-span-5 lg:mt-[3.25rem]">
-            <div className="overflow-hidden rounded-card border border-white/[0.08]">
-              <ProjectLocator
-                location={tree}
-                status={tree.project?.status ?? "in_progress"}
-                zoom={4}
-                labelSize={0.55}
-                className="aspect-[4/3]"
-              />
-            </div>
-            <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-mint">
-              <span>
-                {tree.locality}, {tree.region}
-              </span>
-              <Coordinates value={tree} className="shrink-0 text-mint-muted" />
-            </figcaption>
-          </figure>
+          <div className="lg:col-span-5 lg:mt-6">
+            {rings.length > 0 ? (
+              <figure className="mx-auto max-w-[22rem]">
+                <VisitRings
+                  rings={rings}
+                  seed={ringSeed(tree.publicId)}
+                  captions={ringCaptions}
+                  interactive
+                  delay={0.25}
+                  label={`Visit rings: ${rings.length} ${rings.length === 1 ? "visit" : "visits"} from ${formatCalendarDate(rings[0]!.date)} to ${formatCalendarDate(rings.at(-1)!.date)}, one ring per visit, outermost is the latest`}
+                />
+                <figcaption className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[0.8125rem] text-mint-muted">
+                  <span className="w-full text-center text-mint">
+                    One ring per visit, from planting day at the centre to the latest outside.
+                  </span>
+                  {conditionsSeen.map((condition) => (
+                    <span key={condition} className="inline-flex items-center gap-1.5">
+                      <StatusDot tone={TREE_STATUS_TONE[condition]} surface="dark" />
+                      {TREE_STATUS_INFO[condition].label}
+                    </span>
+                  ))}
+                </figcaption>
+              </figure>
+            ) : (
+              locator
+            )}
+          </div>
         </div>
         <div className="border-t border-white/[0.08]">
           <dl className="page-container grid grid-cols-2 gap-px md:grid-cols-4">
@@ -315,6 +355,17 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
         </div>
 
         <aside aria-label="Tree tag and details" className="space-y-4 lg:col-span-5 xl:col-span-4">
+          {rings.length > 0 && (
+            <section
+              aria-labelledby="place-heading"
+              className="on-dark rounded-card bg-canopy-950 p-4 text-white"
+            >
+              <h2 id="place-heading" className="mb-3 px-1 text-sm font-semibold text-white">
+                Where it grows
+              </h2>
+              {locator}
+            </section>
+          )}
           <section
             aria-labelledby="tag-heading"
             className="flex flex-col items-center rounded-card bg-cloud p-6 text-center"

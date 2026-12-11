@@ -2,10 +2,12 @@ import { SearchX } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { treeHref } from "@/components/trees/links";
+import { VisitRings } from "@/components/trees/visit-rings";
 import { TreeFilters } from "@/components/trees/tree-filters";
 import { StatusDot, TREE_STATUS_TONE, TreeStatusBadge } from "@/components/ui/status-badge";
 import { formatCalendarDate } from "@/domain/calendar-date";
 import type { TreeListItem } from "@/domain/records";
+import { ringSeed, type VisitRing } from "@/domain/visit-rings";
 import { TREE_STATUS_INFO, TREE_STATUSES } from "@/domain/tree";
 import {
   hasActiveTreeFilters,
@@ -27,7 +29,7 @@ const COLUMNS =
 
 export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
   const filters = parseTreeFilters(await searchParams);
-  const { results, total, conditionTotals, speciesCount, facets } =
+  const { results, rings, total, conditionTotals, speciesCount, facets } =
     await loadTreeDirectory(filters);
   const filtered = hasActiveTreeFilters(filters);
 
@@ -123,7 +125,7 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
             <ul className="divide-y divide-line">
               {results.map((tree) => (
                 <li key={tree.id}>
-                  <TreeRow tree={tree} />
+                  <TreeRow tree={tree} rings={rings[tree.publicId] ?? []} />
                 </li>
               ))}
             </ul>
@@ -156,7 +158,7 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
  * readers, so the visual headings can stay hidden from them. The species name
  * is the link, stretched over the whole row.
  */
-function TreeRow({ tree }: { tree: TreeListItem }) {
+function TreeRow({ tree, rings }: { tree: TreeListItem; rings: VisitRing[] }) {
   const lastVisit = tree.lastObservedOn
     ? `${formatCalendarDate(tree.lastObservedOn)}, ${tree.visitCount} ${tree.visitCount === 1 ? "visit" : "visits"}`
     : "No visits yet";
@@ -164,22 +166,32 @@ function TreeRow({ tree }: { tree: TreeListItem }) {
     <article
       className={`group relative grid grid-cols-1 gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-cloud has-[a:focus-visible]:bg-cloud has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-canopy-600 sm:px-6 lg:items-center ${COLUMNS}`}
     >
-      <div className="min-w-0">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-[0.8125rem] text-ink-muted">{tree.publicId}</span>
-          <span className="lg:hidden">
-            <TreeStatusBadge status={tree.status} size="sm" />
-          </span>
+      <div className="flex min-w-0 items-start gap-4">
+        <VisitRings
+          rings={rings}
+          seed={ringSeed(tree.publicId)}
+          surface="light"
+          animate={false}
+          label={`${rings.length} ${rings.length === 1 ? "visit" : "visits"} recorded`}
+          className="mt-1 size-11 shrink-0"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-mono text-[0.8125rem] text-ink-muted">{tree.publicId}</span>
+            <span className="lg:hidden">
+              <TreeStatusBadge status={tree.status} size="sm" />
+            </span>
+          </div>
+          <h3 className="mt-0.5 font-display text-[1.25rem] leading-tight font-medium text-ink italic">
+            <Link
+              href={treeHref(tree.publicId)}
+              className="after:absolute after:inset-0 focus-visible:outline-none"
+            >
+              {tree.species}
+            </Link>
+          </h3>
+          {tree.commonName && <p className="text-[0.875rem] text-ink-soft">{tree.commonName}</p>}
         </div>
-        <h3 className="mt-0.5 font-display text-[1.25rem] leading-tight font-medium text-ink italic">
-          <Link
-            href={treeHref(tree.publicId)}
-            className="after:absolute after:inset-0 focus-visible:outline-none"
-          >
-            {tree.species}
-          </Link>
-        </h3>
-        {tree.commonName && <p className="text-[0.875rem] text-ink-soft">{tree.commonName}</p>}
       </div>
       <div className="hidden lg:block">
         <span className="sr-only">Condition: </span>

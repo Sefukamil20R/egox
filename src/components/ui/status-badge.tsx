@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * Status is never conveyed by colour alone: every badge has a marker and a text
  * label, and each pairing is contrast-tested in tokens.test.ts.
  */
-type Tone = "planned" | "active" | "done" | "paused" | "lost";
+type Tone = "planned" | "active" | "done" | "paused" | "attention" | "lost";
 
 const TONE_CLASSES: Record<Tone, { light: string; dark: string; dot: string; darkDot: string }> = {
   planned: {
@@ -33,11 +33,17 @@ const TONE_CLASSES: Record<Tone, { light: string; dark: string; dot: string; dar
     dot: "bg-status-paused",
     darkDot: "bg-status-paused-bright",
   },
+  attention: {
+    light: "bg-status-attention-soft text-status-attention",
+    dark: "bg-white/[0.08] text-white",
+    dot: "bg-status-attention",
+    darkDot: "bg-status-attention-bright",
+  },
   lost: {
     light: "bg-status-lost-soft text-status-lost",
     dark: "bg-white/[0.08] text-white",
     dot: "bg-status-lost",
-    darkDot: "bg-status-lost-soft",
+    darkDot: "bg-status-lost-bright",
   },
 };
 
@@ -52,7 +58,7 @@ export const TREE_STATUS_TONE: Record<TreeStatus, Tone> = {
   planted: "planned",
   establishing: "done",
   healthy: "active",
-  needs_attention: "paused",
+  needs_attention: "attention",
   lost: "lost",
 };
 
@@ -64,12 +70,21 @@ export const PROJECT_STATUS_COLOR: Record<ProjectStatus, { light: string; dark: 
   paused: { light: "var(--color-status-paused)", dark: "var(--color-status-paused-bright)" },
 };
 
+/** Tree condition colours on dark surfaces (visit rings on the canopy). */
+export const TREE_STATUS_COLOR_DARK: Record<TreeStatus, string> = {
+  planted: "var(--color-status-planned-bright)",
+  establishing: "var(--color-status-done-bright)",
+  healthy: "var(--color-status-active-bright)",
+  needs_attention: "var(--color-status-attention-bright)",
+  lost: "var(--color-status-lost-bright)",
+};
+
 /** Tree condition colours, as CSS custom properties, for charts. */
 export const TREE_STATUS_COLOR: Record<TreeStatus, string> = {
   planted: "var(--color-status-planned)",
   establishing: "var(--color-status-done)",
   healthy: "var(--color-status-active)",
-  needs_attention: "var(--color-status-paused)",
+  needs_attention: "var(--color-status-attention)",
   lost: "var(--color-status-lost)",
 };
 

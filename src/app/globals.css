@@ -55,6 +55,11 @@
   --color-status-paused-bright: #f5b83d;
   --color-status-lost: #a8281c;
   --color-status-lost-soft: #fbe6e3;
+  --color-status-lost-bright: #f08a7e;
+  /* Laterite: Ethiopia's red earth, used only for trees that need attention. */
+  --color-status-attention: #9c4220;
+  --color-status-attention-soft: #f8e6dc;
+  --color-status-attention-bright: #ee8b5e;
 
   /* Type scale */
   --text-display-2xl: clamp(3rem, 1.4rem + 6.2vw, 6.25rem);

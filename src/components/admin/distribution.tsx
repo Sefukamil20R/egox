@@ -8,6 +8,7 @@ const BAR: Record<Tone, string> = {
   active: "bg-status-active",
   done: "bg-status-done",
   paused: "bg-status-paused-bright",
+  attention: "bg-status-attention",
   lost: "bg-status-lost",
 };
 

@@ -46,6 +46,7 @@ const TEXT_PAIRS: [foreground: string, background: string][] = [
   ["status-done", "status-done-soft"],
   ["status-paused", "status-paused-soft"],
   ["status-lost", "status-lost-soft"],
+  ["status-attention", "status-attention-soft"],
   // Dark canopy surfaces
   ["white", "canopy-950"],
   ["mint", "canopy-950"],
@@ -67,7 +68,7 @@ describe("design tokens", () => {
   });
 
   it("status markers on dark maps meet 3:1 against the canopy", () => {
-    for (const status of ["planned", "active", "done", "paused"]) {
+    for (const status of ["planned", "active", "done", "paused", "attention", "lost"]) {
       expect(
         contrastRatio(token(`status-${status}-bright`), token("canopy-950")),
       ).toBeGreaterThanOrEqual(3);
@@ -75,7 +76,7 @@ describe("design tokens", () => {
   });
 
   it("status markers on light maps meet 3:1 against white", () => {
-    for (const status of ["planned", "active", "done", "paused"]) {
+    for (const status of ["planned", "active", "done", "paused", "attention", "lost"]) {
       expect(contrastRatio(token(`status-${status}`), token("white"))).toBeGreaterThanOrEqual(3);
     }
   });

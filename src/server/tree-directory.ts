@@ -4,7 +4,8 @@ import type { TreeListItem } from "@/domain/records";
 import { TREE_STATUSES, type TreeStatus } from "@/domain/tree";
 import type { TreeFacets, TreeFilters } from "@/domain/tree-filters";
 import { getDb } from "@/server/db";
-import { listTrees } from "@/server/repositories/trees";
+import { visitRings, type VisitRing } from "@/domain/visit-rings";
+import { listMonitoringEvents, listTrees } from "@/server/repositories/trees";
 
 function without(filters: TreeFilters, key: keyof TreeFilters): TreeFilters {
   const { [key]: _removed, ...rest } = filters;
@@ -19,13 +20,22 @@ function without(filters: TreeFilters, key: keyof TreeFilters): TreeFilters {
  */
 export async function loadTreeDirectory(filters: TreeFilters) {
   const db = await getDb();
-  const [results, all, byStatus, byRegion, byProject] = await Promise.all([
+  const [results, all, byStatus, byRegion, byProject, events] = await Promise.all([
     listTrees(db, filters),
     listTrees(db),
     listTrees(db, without(filters, "status")),
     listTrees(db, without(filters, "region")),
     listTrees(db, without(filters, "project")),
+    listMonitoringEvents(db),
   ]);
+  // Each listed tree's visit rings, for the small mark beside its name.
+  const rings: Record<string, VisitRing[]> = {};
+  for (const tree of results) {
+    rings[tree.publicId] = visitRings(
+      tree.plantedOn,
+      events.filter((event) => event.treeId === tree.id),
+    );
+  }
 
   const status = Object.fromEntries(TREE_STATUSES.map((key) => [key, 0])) as Record<
     TreeStatus,
@@ -60,6 +70,7 @@ export async function loadTreeDirectory(filters: TreeFilters) {
   ) as Record<TreeStatus, number>;
   return {
     results,
+    rings,
     total: all.length,
     conditionTotals,
     speciesCount: new Set(all.map((t) => t.species)).size,
