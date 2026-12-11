@@ -154,7 +154,7 @@ export default function AboutPage() {
             one connected set of records: what is being done, where, and how it develops over time.
           </p>
           <nav aria-label="On this page" className="mt-10">
-            <ul className="flex flex-wrap justify-center gap-2">
+            <ul className="mx-auto grid max-w-sm grid-cols-2 gap-2 sm:flex sm:max-w-none sm:flex-wrap sm:justify-center">
               {[
                 ["#mission", "Mission"],
                 ["#how-records-connect", "How records connect"],
@@ -166,7 +166,7 @@ export default function AboutPage() {
                 <li key={href}>
                   <a
                     href={href}
-                    className="inline-flex h-9 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm font-medium text-mint transition-colors hover:border-white/30 hover:text-white"
+                    className="flex h-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-3 text-[0.8125rem] font-medium whitespace-nowrap text-mint transition-colors hover:border-white/30 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime sm:inline-flex sm:h-9 sm:px-4 sm:text-sm"
                   >
                     {label}
                   </a>

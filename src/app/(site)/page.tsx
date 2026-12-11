@@ -145,15 +145,16 @@ export default async function HomePage() {
             <p className="eyebrow text-lime">Ethiopia Green Opportunity Exchange</p>
             <h1
               id="hero-title"
-              className="mt-5 font-display text-display-2xl font-semibold text-white"
+              className="mt-5 font-display text-[clamp(2.375rem,11.5vw,3.5rem)] leading-[0.98] font-semibold tracking-[-0.045em] text-white sm:text-display-2xl sm:leading-[0.96]"
             >
-              Restoration you can follow.
+              <span className="block sm:inline">Restoration</span>{" "}
+              <span className="block sm:inline">you can follow.</span>
             </h1>
             <p className="mt-7 max-w-md text-lede text-mint">
               E-GOX is an open record of environmental work in Ethiopia. See where each project is,
               what stage it has reached, and how every tree it planted has done since.
             </p>
-            <div className="mt-9 flex flex-wrap gap-3">
+            <div className="mt-9 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
               <Link
                 href={MAP_VIEW_HREF}
                 className={buttonVariants({ variant: "signal", size: "lg", className: "group" })}

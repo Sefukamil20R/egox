@@ -132,7 +132,7 @@ export function HeroAtlas({
 
       <ul
         aria-label="Status key"
-        className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[0.8125rem] text-mint"
+        className="grid grid-cols-2 gap-x-6 gap-y-2.5 px-1 text-[0.8125rem] text-mint sm:flex sm:flex-wrap sm:justify-center sm:px-0"
       >
         {PROJECT_STATUSES.map((status) => {
           const color = PROJECT_STATUS_COLOR[status].dark;

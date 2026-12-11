@@ -148,8 +148,8 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
         <div className="border-t border-white/[0.08]">
           <dl
             className={cn(
-              "page-container grid grid-cols-2 gap-y-4 md:grid-cols-[repeat(4,auto)_1fr] md:items-center md:gap-x-10",
-              started ? "py-4" : "py-6",
+              "page-container grid-cols-2 gap-y-4 md:grid-cols-[repeat(4,auto)_1fr] md:items-center md:gap-x-10",
+              started ? "hidden py-4 md:grid" : "grid py-6",
             )}
           >
             {strip.map(({ icon: Icon, value, label }) => (
@@ -181,13 +181,16 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
       {started && (
         <section
           aria-label="Questions and answers"
-          className="min-h-[calc(100dvh-4.5rem)] bg-white pt-10 pb-10 [overflow-anchor:none] md:pt-14"
+          className="min-h-[calc(100dvh-4.5rem)] bg-cloud pt-6 pb-10 [overflow-anchor:none] md:pt-10"
         >
           <div className="page-container">
-            <ol className="space-y-16 md:space-y-20">
+            <ol className="space-y-5 md:space-y-6">
               {entries.map((entry) => (
                 <li key={entry.id} id={entry.id} className="scroll-mt-24 motion-safe:animate-rise">
-                  <article aria-labelledby={`${entry.id}-question`}>
+                  <article
+                    aria-labelledby={`${entry.id}-question`}
+                    className="rounded-[1.75rem] border border-line bg-white px-5 py-6 shadow-soft sm:px-8 sm:py-8 lg:px-10"
+                  >
                     <h2
                       id={`${entry.id}-question`}
                       className="max-w-4xl font-display text-[1.625rem] leading-tight font-semibold text-balance text-ink md:text-[2rem]"
@@ -241,7 +244,7 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
               ))}
             </ol>
           </div>
-          <div className="sticky bottom-0 z-10 mt-12 bg-gradient-to-t from-white via-white to-white/0 pt-8 pb-5">
+          <div className="sticky bottom-0 z-10 mt-8 bg-gradient-to-t from-cloud via-cloud to-cloud/0 pt-8 pb-5">
             <div className="page-container">
               <div className="mx-auto max-w-3xl">
                 <Composer
