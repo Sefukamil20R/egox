@@ -112,6 +112,3 @@ Full instructions: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 - Lakes and rivers: Natural Earth, public domain. Base map: OpenFreeMap (OpenMapTiles schema).
 - Typefaces: Fraunces, Geist and Geist Mono; Bricolage Grotesque in link-preview images. All under the SIL Open Font Licence.
 
-## What is not in this repository
-
-Local databases (`data/`), environment files (`.env*` except `.env.example`), build output, test results, and local tooling and planning files (AI coding-assistant files such as `.claude/`, `CLAUDE.md`, `AGENTS.md` and `skills-lock.json`, internal planning documents and PDFs) are ignored by `.gitignore` and never committed.
