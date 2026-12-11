@@ -41,9 +41,12 @@ export async function generateMetadata({
 }: PageProps<"/trees/[publicId]">): Promise<Metadata> {
   const tree = await findTree((await params).publicId);
   if (!tree) return { title: "Tree not found" };
+  const description = `Tree ${tree.publicId}: ${tree.species}, planted ${formatCalendarDate(tree.plantedOn)} at ${tree.locality}, ${tree.region}, with its monitoring history visit by visit.`;
   return {
     title: `${tree.species} · ${tree.publicId}`,
-    description: `Tree ${tree.publicId}: ${tree.species}, planted ${formatCalendarDate(tree.plantedOn)} at ${tree.locality}, ${tree.region}, with its monitoring history visit by visit.`,
+    description,
+    alternates: { canonical: `/trees/${tree.publicId}` },
+    openGraph: { title: `${tree.species} · ${tree.publicId} · E-GOX`, description },
   };
 }
 

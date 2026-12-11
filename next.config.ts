@@ -55,6 +55,9 @@ const nextConfig: NextConfig = {
     "/api/assistant": ["./content/knowledge/**/*"],
     "/assistant": ["./content/knowledge/**/*"],
     "/about": ["./content/knowledge/**/*"],
+    // Link-preview images read their headline font at request time.
+    "/**/opengraph-image*": ["./src/server/og/fonts/**/*"],
+    "/opengraph-image": ["./src/server/og/fonts/**/*"],
     // Dashboard saves check coordinates against the regional boundaries.
     "/admin/**": ["./public/geo/ethiopia-admin.geojson"],
   },

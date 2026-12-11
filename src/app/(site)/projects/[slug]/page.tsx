@@ -34,7 +34,12 @@ export async function generateMetadata({
 }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const project = await findProject((await params).slug);
   if (!project) return { title: "Project not found" };
-  return { title: project.name, description: project.summary };
+  return {
+    title: project.name,
+    description: project.summary,
+    alternates: { canonical: `/projects/${project.slug}` },
+    openGraph: { title: `${project.name} · E-GOX`, description: project.summary },
+  };
 }
 
 function statusLabel(status: string) {

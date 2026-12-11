@@ -205,3 +205,34 @@ test.describe("about page", () => {
     await expect(page.getByText(/not an audit or a certification/)).toBeVisible();
   });
 });
+
+test.describe("search and sharing", () => {
+  test("the sitemap lists every page, project and tree, and robots points to it", async ({
+    request,
+  }) => {
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    expect(sitemap).toContain("/projects/sidama-shade-coffee-agroforestry</loc>");
+    expect(sitemap).toContain("/trees/EGX-T-W4NZ2A</loc>");
+    expect(sitemap).not.toContain("/admin");
+    expect(await (await request.get("/robots.txt")).text()).toMatch(/Sitemap: .*\/sitemap\.xml/);
+  });
+
+  test("a tree page has its own title, canonical address and preview image", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/trees/EGX-T-W4NZ2A");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      "Cordia africana · EGX-T-W4NZ2A · E-GOX",
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/trees\/EGX-T-W4NZ2A$/,
+    );
+    const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const response = await request.get(image!);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/png");
+  });
+});
