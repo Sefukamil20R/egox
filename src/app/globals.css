@@ -426,3 +426,34 @@
     transform: translateY(0);
   }
 }
+
+/* Page transitions (View Transitions API): a short crossfade with a slight
+   lift; the header stays put; a project's map morphs from card to page. */
+::view-transition-old(.page-fade) {
+  animation: 180ms var(--ease-out-soft) both vt-out;
+}
+::view-transition-new(.page-fade) {
+  animation: 320ms var(--ease-out-soft) 60ms both vt-in;
+}
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

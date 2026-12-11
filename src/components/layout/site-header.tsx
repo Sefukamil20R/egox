@@ -23,7 +23,7 @@ export function SiteHeader() {
       <header
         data-tone={tone}
         className={cn(
-          "on-dark sticky top-0 z-40 border-b border-white/[0.06] bg-canopy-950 print:hidden",
+          "on-dark sticky top-0 z-40 border-b border-white/[0.06] bg-canopy-950 [view-transition-name:site-header] print:hidden",
         )}
       >
         <div className="relative page-container flex h-[4.5rem] items-center justify-between gap-6">

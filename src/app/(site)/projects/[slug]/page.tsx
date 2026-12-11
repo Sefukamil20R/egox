@@ -2,7 +2,7 @@ import { ChevronRight, Map as MapIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, ViewTransition } from "react";
 import { ProjectLocator } from "@/components/geo/project-locator";
 import { ProjectCard } from "@/components/projects/project-card";
 import { TreeRegister } from "@/components/projects/tree-register";
@@ -127,15 +127,17 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             <p className="mt-6 max-w-2xl text-lede text-mint">{project.summary}</p>
           </div>
           <figure className="animate-rise [animation-delay:120ms] lg:col-span-5 lg:mt-[4.75rem]">
-            <div className="overflow-hidden rounded-card border border-white/[0.08]">
-              <ProjectLocator
-                location={project}
-                status={project.status}
-                zoom={2.2}
-                labelSize={0.6}
-                className="aspect-[4/3]"
-              />
-            </div>
+            <ViewTransition name={`project-map-${project.slug}`}>
+              <div className="overflow-hidden rounded-card border border-white/[0.08]">
+                <ProjectLocator
+                  location={project}
+                  status={project.status}
+                  zoom={2.2}
+                  labelSize={0.6}
+                  className="aspect-[4/3]"
+                />
+              </div>
+            </ViewTransition>
             <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-mint">
               <span>
                 {project.locality}, {project.region}
