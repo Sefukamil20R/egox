@@ -63,7 +63,7 @@ export default async function AdminAssistantPage() {
               <p className="text-sm text-ink-muted">
                 {provider.configured
                   ? `Gemini writes answers from the retrieved sources, sentence by sentence with citations.`
-                  : "Visitors see the closest passages word for word, labelled as not AI-written."}
+                  : "Visitors see the closest passages word for word, labelled as quoted from the sources."}
               </p>
             </div>
             <dl className="grid grid-cols-1 divide-y divide-line text-sm sm:grid-cols-2 sm:divide-y-0">

@@ -68,7 +68,7 @@ All variables are documented in [`.env.example`](.env.example), which contains p
 | `APP_BASE_URL` | `http://localhost:3000` in development; **required in production**. The only source for QR codes, canonical URLs and link previews. |
 | `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Local file `file:./data/egox.db`. The token is only for a hosted libSQL (Turso) database. |
 | `ADMIN_PASSCODE`, `SESSION_SECRET` | Admin disabled (fails closed). Passcode 12+ characters, secret 32+ characters. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | The assistant shows matching passages, labelled as not AI-written. Recommended model: **`gemini-3.5-flash-lite`** (older Gemini 1.x/2.x models are being retired). Check with `npm run assistant:check`. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | The assistant shows the closest passages, labelled "Quoted from the sources". Recommended model: **`gemini-3.5-flash-lite`** (older Gemini 1.x/2.x models are being retired). Check with `npm run assistant:check`. |
 | `ASSISTANT_MAX_RPM`, `ASSISTANT_MAX_RPD`, `ASSISTANT_VISITOR_RPM` | 8 a minute, 200 a day, 6 per visitor a minute. Keep them below the limits Google AI Studio shows for your project. |
 | `RATE_LIMIT_SECRET` | Falls back to `SESSION_SECRET`, then a random key per start. |
 | `TRUST_PROXY` | `false`. Set `true` behind a proxy that appends `X-Forwarded-For` (e.g. Vercel). |

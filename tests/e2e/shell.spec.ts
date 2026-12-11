@@ -236,3 +236,23 @@ test.describe("search and sharing", () => {
     expect(response.headers()["content-type"]).toBe("image/png");
   });
 });
+
+test.describe("page changes", () => {
+  test("a link clicked deep in a page opens the next page at its top", async ({ page }) => {
+    await page.goto("/");
+    const cta = page.getByRole("link", { name: "Discover how E-GOX works" });
+    await cta.scrollIntoViewIfNeeded();
+    await cta.click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("an anchor link still goes to its section", async ({ page }) => {
+    await page.goto("/about");
+    await page
+      .getByRole("navigation", { name: "On this page" })
+      .getByRole("link", { name: "Questions" })
+      .click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  });
+});

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/brand/logo";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { ScrollToTop } from "@/components/layout/scroll-to-top";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { requireAdmin } from "@/server/admin/session";
 
@@ -13,6 +14,7 @@ export default async function ConsoleLayout({ children }: LayoutProps<"/admin">)
   const session = await requireAdmin();
   return (
     <div className="flex min-h-dvh flex-col bg-cloud lg:flex-row">
+      <ScrollToTop />
       <a
         href="#admin-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-canopy-900 focus:px-4 focus:py-2.5 focus:text-white"
