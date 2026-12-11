@@ -14,7 +14,7 @@ export default async function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           fontSize: 92,
-          fontWeight: 800,
+          ...OG_HEADLINE,
           lineHeight: 0.98,
           letterSpacing: -3,
         }}
