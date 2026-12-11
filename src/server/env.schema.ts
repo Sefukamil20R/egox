@@ -11,6 +11,9 @@
  *   and QR generation reports a configuration error in production.
  * - APP_BASE_URL is the only source for absolute public URLs. Request Host
  *   headers are never used to build them.
+ * - Outside production, a hosted DATABASE_URL is ignored in favour of the local
+ *   file unless ALLOW_REMOTE_DATABASE=true, so local work can never write to the
+ *   hosted database by accident. Production uses DATABASE_URL as given.
  */
 import { z } from "zod";
 
@@ -20,7 +23,7 @@ export const DEFAULT_DATABASE_URL = "file:./data/egox.db";
 export const DEFAULT_MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 export const MIN_ADMIN_PASSCODE_LENGTH = 12;
 export const MIN_SESSION_SECRET_LENGTH = 32;
-export const RECOMMENDED_GEMINI_MODEL = "gemini-2.5-flash-lite";
+export const RECOMMENDED_GEMINI_MODEL = "gemini-3.5-flash-lite";
 /**
  * Application caps on Gemini calls. They protect the free-tier quota and must be
  * set below the limits Google AI Studio shows for the project, which vary by
@@ -28,6 +31,11 @@ export const RECOMMENDED_GEMINI_MODEL = "gemini-2.5-flash-lite";
  * ever linked to the Google project.
  */
 export const DEFAULT_ASSISTANT_LIMITS = { maxPerMinute: 8, maxPerDay: 200, visitorPerMinute: 6 };
+
+/** True for a hosted libSQL address (libsql://, https://, wss://), false for local files. */
+export function isHostedDatabaseUrl(url: string): boolean {
+  return /^(libsql|https?|wss?):/i.test(url.trim());
+}
 
 /** `.env` files often contain `KEY=` with no value; treat that as unset. */
 const blankToUndefined = (value: unknown) =>
@@ -82,6 +90,13 @@ const rawEnvSchema = z.object({
   APP_BASE_URL: baseUrl,
   DATABASE_URL: z.preprocess(blankToUndefined, z.string().trim().default(DEFAULT_DATABASE_URL)),
   DATABASE_AUTH_TOKEN: optionalText,
+  ALLOW_REMOTE_DATABASE: z.preprocess(
+    blankToUndefined,
+    z
+      .enum(["true", "false"], { error: 'must be "true" or "false"' })
+      .default("false")
+      .transform((value) => value === "true"),
+  ),
   ADMIN_PASSCODE: optionalText,
   SESSION_SECRET: optionalText,
   GEMINI_API_KEY: optionalText,
@@ -118,7 +133,12 @@ export type ServerEnv = {
   isProduction: boolean;
   /** null only in production when APP_BASE_URL is unset: QR generation must report this. */
   appBaseUrl: AppBaseUrl | null;
-  database: { url: string; authToken: string | undefined };
+  database: {
+    url: string;
+    authToken: string | undefined;
+    /** True when a hosted DATABASE_URL was set but ignored outside production. */
+    hostedUrlIgnored: boolean;
+  };
   admin: AdminConfig;
   gemini: GeminiConfig;
   assistantLimits: AssistantLimits;
@@ -174,11 +194,19 @@ export function parseEnv(raw: Record<string, string | undefined>): ServerEnv {
     appBaseUrl = { origin: DEV_DEFAULT_BASE_URL, source: "development-default" };
   }
 
+  // Outside production a hosted database needs an explicit opt-in; otherwise
+  // the local file is used and the hosted credentials are left unused.
+  const hostedUrlIgnored =
+    !isProduction && isHostedDatabaseUrl(env.DATABASE_URL) && !env.ALLOW_REMOTE_DATABASE;
+  const database = hostedUrlIgnored
+    ? { url: DEFAULT_DATABASE_URL, authToken: undefined, hostedUrlIgnored }
+    : { url: env.DATABASE_URL, authToken: env.DATABASE_AUTH_TOKEN, hostedUrlIgnored };
+
   return {
     nodeEnv: env.NODE_ENV,
     isProduction,
     appBaseUrl,
-    database: { url: env.DATABASE_URL, authToken: env.DATABASE_AUTH_TOKEN },
+    database,
     admin: resolveAdmin(env.ADMIN_PASSCODE, env.SESSION_SECRET),
     gemini: resolveGemini(env.GEMINI_API_KEY, env.GEMINI_MODEL),
     assistantLimits: {
@@ -205,7 +233,9 @@ export function describeEnv(env: ServerEnv): string[] {
     `Environment: ${env.nodeEnv}`,
     `Client addresses: ${env.trustProxy ? "from X-Forwarded-For (TRUST_PROXY=true)" : "not available; visitor rate limits are shared (TRUST_PROXY=false)"}`,
     baseUrlLine,
-    `Database: ${env.database.url.startsWith("file:") ? "local file" : "remote libSQL"}`,
+    env.database.hostedUrlIgnored
+      ? "Database: local file (DATABASE_URL points at a hosted database, which is not used outside production unless ALLOW_REMOTE_DATABASE=true)"
+      : `Database: ${isHostedDatabaseUrl(env.database.url) ? "hosted libSQL" : "local file"}`,
     env.admin.enabled ? "Admin: enabled" : `Admin: disabled (${env.admin.reason})`,
     env.gemini.configured
       ? `Assistant: Gemini (${env.gemini.model}); app caps ${env.assistantLimits.maxPerMinute}/min, ${env.assistantLimits.maxPerDay}/day (keep below the limits in Google AI Studio)`

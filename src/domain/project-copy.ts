@@ -58,3 +58,16 @@ export function projectTimeline(
   }
   return rows;
 }
+
+/**
+ * When the work began, for one-line summaries: "since Jun 2024", or "starts Jul
+ * 2027" while the start date is still ahead. Null when no start is recorded.
+ */
+export function projectStartLabel(
+  project: Pick<ProjectFacts, "startDate">,
+  today: string,
+): string | null {
+  if (!project.startDate) return null;
+  const month = formatCalendarDate(project.startDate, "month");
+  return project.startDate > today ? `starts ${month}` : `since ${month}`;
+}

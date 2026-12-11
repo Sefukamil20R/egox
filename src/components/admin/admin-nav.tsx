@@ -1,6 +1,12 @@
 "use client";
 
-import { LayoutDashboard, type LucideIcon, Sprout, TreeDeciduous } from "lucide-react";
+import {
+  LayoutDashboard,
+  type LucideIcon,
+  MessageSquareText,
+  Sprout,
+  TreeDeciduous,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -9,6 +15,7 @@ const ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/projects", label: "Projects", icon: Sprout, exact: false },
   { href: "/admin/trees", label: "Trees", icon: TreeDeciduous, exact: false },
+  { href: "/admin/assistant", label: "Assistant", icon: MessageSquareText, exact: false },
 ] as const satisfies readonly { href: string; label: string; icon: LucideIcon; exact: boolean }[];
 
 function active(pathname: string, item: (typeof ITEMS)[number]) {

@@ -4,13 +4,38 @@ import Link from "next/link";
 import type { CitedPassage, SourceKind } from "@/domain/assistant";
 import { cn } from "@/lib/utils";
 
-const KIND: Record<SourceKind, { icon: typeof Sprout; label: string }> = {
-  project: { icon: FolderTree, label: "Project record" },
-  tree: { icon: Sprout, label: "Tree record" },
-  guide: { icon: Tags, label: "E-GOX guide" },
-  note: { icon: FileText, label: "E-GOX note" },
-  publication: { icon: BookOpenText, label: "Publication" },
+const KIND: Record<
+  SourceKind,
+  { icon: typeof Sprout; label: string; one: string; plural: string }
+> = {
+  project: {
+    icon: FolderTree,
+    label: "Project record",
+    one: "project record",
+    plural: "project records",
+  },
+  tree: { icon: Sprout, label: "Tree record", one: "tree record", plural: "tree records" },
+  guide: { icon: Tags, label: "E-GOX guide", one: "E-GOX guide", plural: "E-GOX guides" },
+  note: { icon: FileText, label: "E-GOX note", one: "E-GOX note", plural: "E-GOX notes" },
+  publication: {
+    icon: BookOpenText,
+    label: "Publication",
+    one: "publication",
+    plural: "publications",
+  },
 };
+
+/** "1 tree record and 2 publications": what an answer rests on, by kind of source. */
+export function summarizeSources(passages: CitedPassage[]): string {
+  const counts = new Map<SourceKind, number>();
+  for (const { source } of passages) counts.set(source.kind, (counts.get(source.kind) ?? 0) + 1);
+  const parts = [...counts].map(
+    ([kind, n]) => `${n} ${n === 1 ? KIND[kind].one : KIND[kind].plural}`,
+  );
+  return parts.length > 1
+    ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`
+    : (parts[0] ?? "");
+}
 
 export const sourceAnchor = (entry: string, n: number) => `${entry}-source-${n}`;
 
@@ -58,17 +83,22 @@ export function SourceList({
             id={sourceAnchor(entry, n)}
             tabIndex={-1}
             className={cn(
-              "flex scroll-mt-32 gap-3 rounded-2xl border bg-white p-3.5 transition-[border-color,box-shadow] duration-300 outline-none",
+              "flex scroll-mt-32 scroll-mb-64 gap-3 rounded-2xl border bg-white p-3.5 transition-[border-color,box-shadow] duration-300 outline-none",
               highlighted === n
                 ? "border-canopy-600 shadow-[0_0_0_3px_var(--color-lime-soft)]"
                 : "border-line",
             )}
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-canopy-950 font-mono text-xs font-semibold text-lime">
+            <span
+              className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold transition-colors duration-300",
+                highlighted === n ? "bg-lime text-canopy-950" : "bg-canopy-950 text-lime",
+              )}
+            >
               {n}
             </span>
             <div className="min-w-0 text-sm leading-snug">
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.12em] text-ink-muted uppercase">
+              <p className="flex items-center gap-1.5 text-[0.8125rem] text-ink-muted">
                 <Icon aria-hidden="true" className="size-3.5" />
                 {label}
               </p>

@@ -34,7 +34,7 @@ export function ProjectForm({ action, project }: { action: BoundAction; project?
             <FormResult state={state} />
             {project ? <input type="hidden" name="revision" value={project.updatedAt} /> : null}
             <fieldset className="flex flex-col gap-5">
-              <legend className="mb-4 text-sm font-semibold tracking-wide text-ink-muted uppercase">
+              <legend className="mb-4 font-display text-base font-semibold text-ink">
                 About the project
               </legend>
               <TextField
@@ -89,7 +89,7 @@ export function ProjectForm({ action, project }: { action: BoundAction; project?
             <LocationFields form={form} initial={project} />
 
             <fieldset className="flex flex-col gap-5">
-              <legend className="mb-4 text-sm font-semibold tracking-wide text-ink-muted uppercase">
+              <legend className="mb-4 font-display text-base font-semibold text-ink">
                 Timeline
               </legend>
               <div className="grid grid-cols-1 gap-5 @lg:grid-cols-2">

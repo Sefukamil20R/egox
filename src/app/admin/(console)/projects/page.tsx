@@ -30,7 +30,6 @@ export default async function AdminProjectsPage({ searchParams }: PageProps<"/ad
   return (
     <>
       <AdminPageHeader
-        eyebrow="Records"
         title="Projects"
         description="Edit project details and move projects through their lifecycle. Changes appear on the public site and map straight away."
         actions={

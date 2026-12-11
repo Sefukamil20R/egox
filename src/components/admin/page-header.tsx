@@ -33,7 +33,7 @@ export function AdminPageHeader<T extends string>({
         ) : null}
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="flex min-w-0 flex-col gap-2">
-            {eyebrow ? <div className="eyebrow text-lime-ink">{eyebrow}</div> : null}
+            {eyebrow ? <div className="text-sm font-medium text-lime-ink">{eyebrow}</div> : null}
             <h1 className="font-display text-display-md font-semibold text-balance text-ink">
               {title}
             </h1>

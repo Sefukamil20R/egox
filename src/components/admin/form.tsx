@@ -20,9 +20,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { inputVariants } from "@/components/ui/input";
 
-const control =
-  "w-full rounded-xl border border-line-strong bg-white px-3.5 text-[0.9375rem] text-ink transition-colors duration-150 placeholder:text-ink-muted hover:border-ink-muted focus-visible:border-canopy-600 focus-visible:ring-2 focus-visible:ring-canopy-600/25 focus-visible:outline-none aria-[invalid=true]:border-status-lost aria-[invalid=true]:ring-status-lost/15 disabled:bg-cloud disabled:text-ink-muted";
+/** Form fields share the input primitive, in its squarer form shape. */
+const control = inputVariants({ shape: "field" });
 
 type FieldProps = {
   name: string;
@@ -114,7 +115,7 @@ export function TextField({
         defaultValue={defaultValue ?? ""}
         aria-invalid={error ? true : undefined}
         aria-describedby={ids.describedBy}
-        className={cn(control, "h-11", type === "date" && "tabular-nums")}
+        className={cn(control, type === "date" && "tabular-nums")}
         {...input}
       />
     </FieldShell>
@@ -148,7 +149,7 @@ export function PasswordField({
           maxLength={maxLength}
           aria-invalid={error ? true : undefined}
           aria-describedby={ids.describedBy}
-          className={cn(control, "h-12 pr-12")}
+          className={cn(control, "pr-12")}
         />
         <button
           type="button"
@@ -199,7 +200,7 @@ export function TextAreaField({
         defaultValue={defaultValue ?? ""}
         aria-invalid={error ? true : undefined}
         aria-describedby={ids.describedBy}
-        className={cn(control, "resize-y py-2.5 leading-relaxed")}
+        className={cn(control, "h-auto resize-y py-2.5 leading-relaxed")}
       />
     </FieldShell>
   );

@@ -44,7 +44,7 @@ const generated = {
       },
     },
   ],
-  provider: { name: "Gemini", model: "gemini-2.5-flash-lite" },
+  provider: { name: "Gemini", model: "gemini-3.5-flash-lite" },
 };
 
 test.describe("climate assistant", () => {

@@ -64,7 +64,7 @@ export default async function AdminTreePage({
       <AdminPageHeader
         back={{ href: "/admin/trees", label: "Trees" }}
         eyebrow={<span className="font-mono tracking-normal normal-case">{tree.publicId}</span>}
-        title={tree.species}
+        title={<i>{tree.species}</i>}
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <TreeStatusBadge status={tree.status} size="sm" />

@@ -7,6 +7,7 @@
  */
 import { existsSync } from "node:fs";
 import { ApiError, GoogleGenAI } from "@google/genai";
+import { thinkingConfigFor } from "../src/server/assistant/gemini-config";
 import { parseEnv, RECOMMENDED_GEMINI_MODEL } from "../src/server/env.schema";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -30,7 +31,7 @@ try {
   const response = await client.models.generateContent({
     model,
     contents: "Reply with the single word: ok",
-    config: { maxOutputTokens: 5, temperature: 0, thinkingConfig: { thinkingBudget: 0 } },
+    config: { maxOutputTokens: 5, temperature: 0, thinkingConfig: thinkingConfigFor(model) },
   });
   console.info(`OK: ${model} answered (${JSON.stringify(response.text?.trim() ?? "")}).`);
   console.info(

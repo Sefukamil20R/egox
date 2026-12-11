@@ -18,6 +18,20 @@ export const EXAMPLE_QUESTIONS = [
   "What does a paused project mean?",
 ] as const;
 
+/** The same questions, grouped by what answers them. */
+export const EXAMPLE_GROUPS = [
+  {
+    title: "From the records",
+    hint: "Projects, trees and their monitoring visits",
+    questions: [EXAMPLE_QUESTIONS[0], EXAMPLE_QUESTIONS[1], EXAMPLE_QUESTIONS[5]],
+  },
+  {
+    title: "Climate and land",
+    hint: "E-GOX guides and reviewed publications",
+    questions: [EXAMPLE_QUESTIONS[2], EXAMPLE_QUESTIONS[3], EXAMPLE_QUESTIONS[4]],
+  },
+] as const;
+
 export const MAX_ENTRIES = 20;
 
 export type Entry = {

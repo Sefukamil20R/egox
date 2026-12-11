@@ -37,7 +37,7 @@ export function FilterMenu({
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
           className={cn(
-            "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-2 data-[state=open]:border-ink",
+            "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-2 data-[state=open]:border-ink",
             active
               ? "rounded-r-none border-canopy-900 bg-canopy-900 pr-3 text-white"
               : "border-line-strong bg-white text-ink hover:border-ink",
@@ -83,7 +83,7 @@ export function FilterMenu({
           type="button"
           onClick={() => onChange("")}
           aria-label={`Remove ${label.toLowerCase()} filter: ${active.label}`}
-          className="inline-flex h-10 items-center rounded-r-full border border-l-0 border-canopy-900 bg-canopy-900 pr-3 pl-1.5 text-mint transition-colors hover:text-white"
+          className="inline-flex h-11 items-center rounded-r-full border border-l-0 border-canopy-900 bg-canopy-900 pr-3 pl-1.5 text-mint transition-colors hover:text-white"
         >
           <X aria-hidden="true" className="size-4" />
         </button>

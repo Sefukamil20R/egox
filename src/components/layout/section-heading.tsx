@@ -16,7 +16,8 @@ export function SectionHeading({
   action,
 }: {
   id: string;
-  kicker: string;
+  /** Optional label above the title; most sections read better without one. */
+  kicker?: string;
   title: ReactNode;
   lede?: ReactNode;
   tone?: "light" | "dark";
@@ -26,8 +27,13 @@ export function SectionHeading({
   const dark = tone === "dark";
   return (
     <div className={className}>
-      <p className={cn("eyebrow", dark ? "text-lime" : "text-lime-ink")}>{kicker}</p>
-      <div className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-12">
+      {kicker && <p className={cn("eyebrow", dark ? "text-lime" : "text-lime-ink")}>{kicker}</p>}
+      <div
+        className={cn(
+          kicker && "mt-5",
+          "grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-12",
+        )}
+      >
         <h2
           id={id}
           className={cn(

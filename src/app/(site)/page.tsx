@@ -1,26 +1,51 @@
-import { ArrowRight, Map as MapIcon, QrCode, Route as RouteIcon, ScanLine } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarCheck,
+  FolderTree,
+  Map as MapIcon,
+  MessageSquareText,
+  QrCode,
+  Route as RouteIcon,
+  ScanLine,
+  Search,
+} from "lucide-react";
+import type { ReactNode } from "react";
 import type { Route } from "next";
+import Form from "next/form";
 import Link from "next/link";
-import { atlasPercent } from "@/components/geo/atlas-geometry";
-import { AtlasSvg } from "@/components/geo/atlas-svg";
 import { HeroAtlas } from "@/components/geo/hero-atlas";
-import { SectionHeading } from "@/components/layout/section-heading";
 import { ProjectCard } from "@/components/projects/project-card";
 import { treeHref } from "@/components/trees/links";
 import { TreeQrTag } from "@/components/trees/tree-qr-tag";
 import { TreeRecordExcerpt } from "@/components/trees/tree-record-excerpt";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { CATEGORY_ICON } from "@/components/ui/category-label";
-import { PROJECT_STATUS_COLOR } from "@/components/ui/status-badge";
+import {
+  PROJECT_STATUS_COLOR,
+  PROJECT_STATUS_TONE,
+  ProjectStatusBadge,
+  StatusDot,
+  TreeStatusBadge,
+} from "@/components/ui/status-badge";
+import { formatCalendarDate } from "@/domain/calendar-date";
 import { HOME_FEATURES } from "@/config/editorial";
 import { MAP_VIEW_HREF } from "@/config/navigation";
-import { PROJECT_CATEGORIES, PROJECT_CATEGORY_INFO } from "@/domain/project";
+import {
+  PROJECT_CATEGORIES,
+  PROJECT_CATEGORY_INFO,
+  PROJECT_STATUS_INFO,
+  PROJECT_STATUSES,
+  type ProjectStatus,
+} from "@/domain/project";
+import { historyEntries } from "@/domain/tree-history";
 import { projectFiltersToQueryString } from "@/domain/project-filters";
 import type { ProjectSummary } from "@/domain/records";
 import { getDb } from "@/server/db";
 import { listProjects } from "@/server/repositories/projects";
 import { treeQr } from "@/server/qr";
-import { getTreeProfile } from "@/server/repositories/trees";
+import { getTreeProfile, listTrees } from "@/server/repositories/trees";
+import { buttonVariants } from "@/components/ui/button";
+import { inputVariants } from "@/components/ui/input";
 
 const NUMBER_WORDS = [
   "No",
@@ -62,9 +87,10 @@ const TREE_STEPS = [
 
 export default async function HomePage() {
   const db = await getDb();
-  const [projects, recordTree] = await Promise.all([
+  const [projects, recordTree, trees] = await Promise.all([
     listProjects(db),
     getTreeProfile(db, HOME_FEATURES.recordTreePublicId),
+    listTrees(db),
   ]);
 
   const bySlug = new Map(projects.map((project) => [project.slug, project]));
@@ -73,6 +99,39 @@ export default async function HomePage() {
     .filter((project): project is ProjectSummary => !!project);
   const recordQr = recordTree ? treeQr(recordTree.publicId) : null;
   const regionCount = new Set(projects.map((project) => project.region)).size;
+  const regionTotals = new Map<(typeof projects)[number]["region"], number>();
+  for (const project of projects) {
+    regionTotals.set(project.region, (regionTotals.get(project.region) ?? 0) + 1);
+  }
+  const topRegions = [...regionTotals]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 3);
+  const latestVisit = recordTree ? historyEntries(recordTree.events)[0] : undefined;
+
+  const stageCounts = Object.fromEntries(
+    PROJECT_STATUSES.map((status) => [
+      status,
+      projects.filter((project) => project.status === status).length,
+    ]),
+  ) as Record<ProjectStatus, number>;
+
+  // Counts of what the record holds, straight from the database. They describe
+  // the register, not environmental outcomes.
+  const visitTotal = trees.reduce((sum, tree) => sum + tree.visitCount, 0);
+  const lastVisit = trees.reduce<string | null>(
+    (latest, tree) =>
+      tree.lastObservedOn && (!latest || tree.lastObservedOn > latest)
+        ? tree.lastObservedOn
+        : latest,
+    null,
+  );
+  const ledger = [
+    { label: "projects on the map", value: String(projects.length) },
+    { label: "regions of Ethiopia", value: String(regionCount) },
+    { label: "trees with a QR tag", value: String(trees.length) },
+    { label: "monitoring visits logged", value: String(visitTotal) },
+    ...(lastVisit ? [{ label: "latest field visit", value: formatCalendarDate(lastVisit) }] : []),
+  ];
 
   return (
     <>
@@ -88,24 +147,21 @@ export default async function HomePage() {
               id="hero-title"
               className="mt-5 font-display text-display-2xl font-semibold text-white"
             >
-              Restoration you can <span className="text-lime">follow.</span>
+              Restoration you can follow.
             </h1>
             <p className="mt-7 max-w-md text-lede text-mint">
-              Explore environmental projects across Ethiopia, see exactly where the work happens,
-              and follow every tree from planting to its latest check-up.
+              E-GOX is an open record of environmental work in Ethiopia. See where each project is,
+              what stage it has reached, and how every tree it planted has done since.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link
                 href={MAP_VIEW_HREF}
-                className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-lime px-6 text-[0.9375rem] font-semibold text-canopy-950 transition-all duration-200 hover:bg-white"
+                className={buttonVariants({ variant: "signal", size: "lg", className: "group" })}
               >
                 <MapIcon aria-hidden="true" className="size-4" />
                 Explore the map
               </Link>
-              <Link
-                href="/projects"
-                className="inline-flex h-12 items-center rounded-full border border-white/20 px-6 text-[0.9375rem] font-semibold text-white transition-colors duration-200 hover:border-white/50 hover:bg-white/[0.04]"
-              >
+              <Link href="/projects" className={buttonVariants({ variant: "onDark", size: "lg" })}>
                 Browse projects
               </Link>
             </div>
@@ -114,42 +170,237 @@ export default async function HomePage() {
             <HeroAtlas projects={projects} initialSlug={HOME_FEATURES.leadProjectSlug} />
           </div>
         </div>
+        <div className="border-t border-white/[0.08]">
+          <div className="page-container py-6 md:py-7">
+            <h2 className="sr-only">In the record today</h2>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+              {ledger.map(({ label, value }) => (
+                <div key={label} className="flex flex-col-reverse gap-0.5">
+                  <dt className="text-sm text-mint">{label}</dt>
+                  <dd className="font-display text-2xl font-semibold text-white tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
       </section>
 
-      {/* Projects */}
-      <section aria-labelledby="on-the-ground" className="py-20 md:py-28">
+      {/* Why E-GOX exists, and how one record fits together */}
+      <section aria-labelledby="why-title" className="py-20 md:py-28">
+        <div className="page-container grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-5">
+            <h2 id="why-title" className="font-display text-display-lg font-semibold text-ink">
+              Planting is announced. Follow-up rarely is.
+            </h2>
+            <div className="mt-7 max-w-xl space-y-5 text-lede text-ink-soft">
+              <p>
+                A planting day is easy to see. The visits that follow, the losses and the
+                recoveries, usually are not, so nobody outside a project can tell what was planted,
+                where it stands or whether it survived.
+              </p>
+              <p>
+                E-GOX keeps that follow-up in the open, in one record with three layers: the
+                project, each tree it planted, and every visit to that tree.
+              </p>
+            </div>
+            <div className="mt-9">
+              <ArrowLink href="/about">How records are kept</ArrowLink>
+            </div>
+          </div>
+
+          {recordTree && (
+            <div className="lg:col-span-7">
+              <h3 className="font-semibold text-ink">One record, three layers</h3>
+              <p className="mt-1 text-[0.9375rem] text-ink-muted">
+                Shown with one tree from the register, as it stands today.
+              </p>
+              <ol className="relative mt-7 space-y-3 before:absolute before:top-8 before:bottom-8 before:left-[1.4375rem] before:w-px before:bg-line-strong">
+                {recordTree.project && (
+                  <RecordLayer
+                    icon={FolderTree}
+                    layer="Project"
+                    role="Where the work is, what kind it is, and its stage."
+                    href={`/projects/${recordTree.project.slug}` as Route}
+                    cta="Open the project"
+                  >
+                    <p className="font-display text-lg leading-snug font-semibold text-ink">
+                      {recordTree.project.name}
+                    </p>
+                    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.875rem] text-ink-soft">
+                      <ProjectStatusBadge status={recordTree.project.status} size="sm" />
+                      {PROJECT_CATEGORY_INFO[recordTree.project.category].label},{" "}
+                      {recordTree.region}
+                    </p>
+                  </RecordLayer>
+                )}
+                <RecordLayer
+                  icon={QrCode}
+                  layer="Tree"
+                  role="A permanent ID, a QR tag on the tree, and where it grows."
+                  href={treeHref(recordTree.publicId)}
+                  cta="Open the tree"
+                >
+                  <p className="font-display text-lg leading-snug font-semibold text-ink">
+                    <span className="italic">{recordTree.species}</span>
+                    {recordTree.commonName && (
+                      <span className="font-sans text-base font-normal text-ink-soft">
+                        , {recordTree.commonName}
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-2 text-[0.875rem] text-ink-soft">
+                    <span className="font-mono text-ink">{recordTree.publicId}</span>, planted{" "}
+                    {formatCalendarDate(recordTree.plantedOn)} at {recordTree.locality}
+                  </p>
+                </RecordLayer>
+                {latestVisit && (
+                  <RecordLayer
+                    icon={CalendarCheck}
+                    layer="Visit"
+                    role="What a monitor saw on a dated visit, kept in order, setbacks included."
+                    href={treeHref(recordTree.publicId)}
+                    cta={`See all ${recordTree.events.length} visits`}
+                  >
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <time
+                        dateTime={latestVisit.observedOn}
+                        className="font-mono text-[0.875rem] font-medium text-ink"
+                      >
+                        {formatCalendarDate(latestVisit.observedOn)}
+                      </time>
+                      <TreeStatusBadge status={latestVisit.condition} size="sm" />
+                    </p>
+                    <p className="mt-2 text-[0.9375rem] text-ink">{latestVisit.note}</p>
+                    <p className="mt-1 text-[0.8125rem] text-ink-muted">
+                      Recorded by {latestVisit.recordedBy}
+                    </p>
+                  </RecordLayer>
+                )}
+              </ol>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Projects: their stages, a few of them, and the kinds of work */}
+      <section
+        aria-labelledby="on-the-ground"
+        className="border-t border-line bg-cloud py-20 md:py-28"
+      >
         <div className="page-container">
-          <SectionHeading
-            id="on-the-ground"
-            kicker="On the ground"
-            title={
-              <>
-                {countWord(projects.length)} initiatives.
-                <br />
-                One shared record.
-              </>
-            }
-            lede={`From highland reforestation to a solar-powered nursery in Afar, ${projects.length} projects across ${regionCount} regions keep the same record: where they are, what stage they have reached and what has changed.`}
-          />
-          <ul className="mt-12 grid gap-5 sm:grid-cols-2 md:mt-16 xl:grid-cols-4">
-            {featured.map((project) => (
-              <li key={project.id} className="flex">
+          <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-16">
+            <h2
+              id="on-the-ground"
+              className="font-display text-display-lg font-semibold text-ink lg:col-span-7"
+            >
+              {countWord(projects.length)} initiatives.
+              <br />
+              One shared record.
+            </h2>
+            <p className="max-w-xl text-lede text-ink-soft lg:col-span-5">
+              From highland reforestation to a solar-powered nursery in Afar, {projects.length}{" "}
+              projects across {regionCount} regions keep the same record: where they are, what stage
+              they have reached and what has changed.
+            </p>
+          </div>
+
+          <div className="mt-12 rounded-card bg-white p-5 shadow-soft sm:p-7 md:mt-14">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <p className="font-semibold text-ink">Where the projects stand</p>
+              <p className="text-[0.8125rem] text-ink-muted">Choose a stage to see its projects</p>
+            </div>
+            <div aria-hidden="true" className="mt-5 flex h-3 gap-1 overflow-hidden rounded-full">
+              {PROJECT_STATUSES.filter((status) => stageCounts[status] > 0).map((status) => (
+                <span
+                  key={status}
+                  className="h-full first:rounded-l-full last:rounded-r-full"
+                  style={{
+                    flexGrow: stageCounts[status],
+                    backgroundColor: PROJECT_STATUS_COLOR[status].light,
+                    ...(status === "planned" ? { opacity: 0.45 } : {}),
+                  }}
+                />
+              ))}
+            </div>
+            <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+              {PROJECT_STATUSES.map((status) => (
+                <li key={status}>
+                  <Link
+                    href={`/projects${projectFiltersToQueryString({ status })}` as Route}
+                    className="group flex items-start gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-4"
+                  >
+                    <StatusDot tone={PROJECT_STATUS_TONE[status]} className="mt-1.5" />
+                    <span>
+                      <span className="block text-[0.9375rem] font-semibold text-ink group-hover:text-canopy-600">
+                        {stageCounts[status]} {PROJECT_STATUS_INFO[status].label.toLowerCase()}
+                      </span>
+                      <span className="block text-[0.8125rem] text-ink-muted">
+                        {PROJECT_STATUS_INFO[status].description}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <ul className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {featured.map((project, index) => (
+              <li key={project.id} className={index < 2 ? "flex" : "hidden sm:flex"}>
                 <ProjectCard project={project} className="w-full" />
               </li>
             ))}
           </ul>
-          <div className="mt-10 flex justify-center">
-            <Link
-              href="/projects"
-              className="group inline-flex h-12 items-center gap-2 rounded-full bg-cloud px-6 text-[0.9375rem] font-semibold text-ink transition-colors hover:bg-cloud-strong"
-            >
-              View all {projects.length} projects
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 transition-transform duration-200 group-hover:translate-x-1"
-              />
-            </Link>
-          </div>
+
+          <nav aria-labelledby="kinds-of-work" className="mt-14">
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-line-strong pb-4">
+              <div>
+                <h3 id="kinds-of-work" className="font-display text-xl font-semibold text-ink">
+                  By kind of work
+                </h3>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Each kind of work opens the directory already filtered.
+                </p>
+              </div>
+              <ArrowLink href="/projects">View all {projects.length} projects</ArrowLink>
+            </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
+              {PROJECT_CATEGORIES.map((category) => {
+                const Icon = CATEGORY_ICON[category];
+                const count = projects.filter((project) => project.category === category).length;
+                return (
+                  <li key={category} className="border-b border-line">
+                    <Link
+                      href={`/projects${projectFiltersToQueryString({ category })}` as Route}
+                      className="group grid grid-cols-[2.75rem_1fr_auto] items-center gap-x-4 py-5 outline-none focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-4 focus-visible:ring-offset-cloud"
+                    >
+                      <span className="flex size-11 items-center justify-center rounded-2xl border border-line bg-white text-canopy-600 transition-colors duration-200 group-hover:border-canopy-900 group-hover:bg-canopy-900 group-hover:text-lime">
+                        <Icon aria-hidden="true" className="size-5" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-ink transition-colors group-hover:text-canopy-600">
+                          {PROJECT_CATEGORY_INFO[category].label}
+                        </span>
+                        <span className="mt-0.5 line-clamp-2 block text-[0.8125rem] leading-snug text-ink-muted">
+                          {PROJECT_CATEGORY_INFO[category].description}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-2 text-sm font-medium text-ink-soft tabular-nums">
+                        {count}
+                        <span className="sr-only">{count === 1 ? " project" : " projects"}</span>
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="size-4 text-ink-muted transition-[color,transform] duration-200 group-hover:text-canopy-600 motion-safe:group-hover:translate-x-0.5"
+                        />
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
         </div>
       </section>
 
@@ -158,14 +409,13 @@ export default async function HomePage() {
         <section
           id="tree-identity"
           aria-labelledby="tree-identity-title"
-          className="scroll-mt-16 overflow-hidden bg-cloud py-20 md:py-28"
+          className="scroll-mt-16 overflow-hidden py-20 md:py-28"
         >
           <div className="page-container grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-6">
-              <p className="eyebrow text-lime-ink">Tree identity</p>
               <h2
                 id="tree-identity-title"
-                className="mt-5 font-display text-display-lg font-semibold text-ink"
+                className="font-display text-display-lg font-semibold text-ink"
               >
                 Every tree carries its own story.
               </h2>
@@ -174,29 +424,55 @@ export default async function HomePage() {
                 phone camera, or open the profile here, to see where the tree grows, who planted it
                 and how it has done at every visit.
               </p>
-              <ol className="mt-10 max-w-lg border-t border-line-strong">
-                {TREE_STEPS.map(({ icon: Icon, title, detail }, index) => (
+              <ol className="mt-9 max-w-lg border-t border-line-strong">
+                {TREE_STEPS.map(({ icon: Icon, title, detail }) => (
                   <li
                     key={title}
                     className="grid grid-cols-[3rem_1fr] gap-x-2 border-b border-line-strong py-5"
                   >
-                    <span className="flex size-9 items-center justify-center rounded-xl bg-white text-canopy-600 shadow-soft">
+                    <span className="flex size-9 items-center justify-center rounded-xl bg-cloud text-canopy-600">
                       <Icon aria-hidden="true" className="size-[1.125rem]" />
                     </span>
                     <div>
-                      <p className="font-semibold text-ink">
-                        <span className="mr-2 font-mono text-xs text-ink-muted">0{index + 1}</span>
-                        {title}
-                      </p>
+                      <p className="font-semibold text-ink">{title}</p>
                       <p className="mt-1 text-[0.9375rem] text-ink-soft">{detail}</p>
                     </div>
                   </li>
                 ))}
               </ol>
-              <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <Form action="/trees" className="mt-9 max-w-lg">
+                <label htmlFor="tag-lookup" className="font-semibold text-ink">
+                  Holding a tree tag?
+                </label>
+                <p id="tag-lookup-hint" className="mt-1 text-[0.9375rem] text-ink-soft">
+                  Type the ID printed under the code.
+                </p>
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                  <input
+                    id="tag-lookup"
+                    name="q"
+                    type="search"
+                    required
+                    maxLength={80}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-describedby="tag-lookup-hint"
+                    placeholder="Tree ID, such as EGX-T-W4NZ2A"
+                    className={inputVariants({
+                      className:
+                        "font-mono uppercase placeholder:font-sans placeholder:normal-case sm:flex-1",
+                    })}
+                  />
+                  <button type="submit" className={buttonVariants({ variant: "outline" })}>
+                    <Search aria-hidden="true" />
+                    Find the tree
+                  </button>
+                </div>
+              </Form>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <Link
                   href={treeHref(recordTree.publicId)}
-                  className="group inline-flex h-12 items-center gap-2 rounded-full bg-canopy-900 px-6 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-canopy-700"
+                  className={buttonVariants({ size: "lg", className: "group" })}
                 >
                   Open this tree&rsquo;s profile
                   <ArrowRight
@@ -225,96 +501,143 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Categories */}
-      <section aria-labelledby="kinds-of-work" className="py-20 md:py-28">
-        <div className="page-container">
-          <SectionHeading
-            id="kinds-of-work"
-            kicker="Kinds of work"
-            title="Find work by what it does."
-            lede="Projects are grouped by what they change on the ground. Choose a category to see its projects."
-          />
-          <ul className="mt-12 grid grid-cols-2 gap-3 md:mt-16 md:grid-cols-3 md:gap-4 xl:grid-cols-6">
-            {PROJECT_CATEGORIES.map((category) => {
-              const Icon = CATEGORY_ICON[category];
-              const count = projects.filter((project) => project.category === category).length;
-              const href = `/projects${projectFiltersToQueryString({ category })}` as Route;
-              return (
-                <li key={category} className="flex">
-                  <Link
-                    href={href}
-                    className="group flex min-h-44 w-full flex-col justify-between rounded-card bg-cloud p-5 transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:bg-canopy-900 motion-reduce:hover:translate-y-0"
-                  >
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-white text-canopy-600 transition-colors duration-300 group-hover:bg-white/10 group-hover:text-lime">
-                      <Icon aria-hidden="true" className="size-5" />
-                    </span>
-                    <span>
-                      <span className="block font-semibold text-ink transition-colors duration-300 group-hover:text-white">
-                        {PROJECT_CATEGORY_INFO[category].label}
-                      </span>
-                      <span className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-ink-muted transition-colors duration-300 group-hover:text-mint">
-                        {count} {count === 1 ? "project" : "projects"}
-                        <ArrowRight
-                          aria-hidden="true"
-                          className="size-3.5 transition-transform duration-300 group-hover:translate-x-1"
-                        />
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
-      {/* Closing call to action */}
-      <section aria-labelledby="map-cta" className="page-container pb-20 md:pb-28">
-        <div className="on-dark relative grid grid-cols-1 items-center gap-10 overflow-hidden rounded-[2rem] canopy-backdrop px-6 py-14 text-white sm:px-12 md:py-16 lg:grid-cols-2 lg:gap-12 lg:px-16">
-          <div className="relative z-10">
-            <p className="eyebrow text-lime">The project map</p>
-            <h2 id="map-cta" className="mt-5 font-display text-display-lg font-semibold">
-              See every project in its place.
-            </h2>
-            <p className="mt-5 max-w-lg text-lede text-mint">
-              Zoom across Ethiopia&rsquo;s regions, filter by category, status and region, and open
-              any project straight from the map.
-            </p>
-            <div className="mt-9 flex flex-wrap items-center gap-6">
-              <Link
-                href={MAP_VIEW_HREF}
-                className="inline-flex h-12 items-center gap-2.5 rounded-full bg-lime px-6 text-[0.9375rem] font-semibold text-canopy-950 transition-colors duration-200 hover:bg-white"
-              >
-                <MapIcon aria-hidden="true" className="size-4" />
-                Open the map
-              </Link>
-              <ArrowLink href="/about" tone="dark">
-                About E-GOX
-              </ArrowLink>
-            </div>
+      {/* Where to go next: the map, or a question */}
+      <section aria-label="Keep exploring" className="page-container pb-20 md:pb-28">
+        <div className="on-dark overflow-hidden rounded-[2rem] canopy-backdrop text-white">
+          <div className="grid grid-cols-1 lg:grid-cols-2">
+            <ExploreColumn
+              icon={MapIcon}
+              title="See every project in its place."
+              lede="Zoom across Ethiopia's regions, filter by kind of work, stage and region, and open any project from its marker."
+              listLabel="Start from a region"
+              rows={topRegions.map(([region, count]) => ({
+                label: region,
+                meta: `${count} ${count === 1 ? "project" : "projects"}`,
+                href: `${MAP_VIEW_HREF}${projectFiltersToQueryString({ region })}` as Route,
+              }))}
+            />
+            <ExploreColumn
+              icon={MessageSquareText}
+              title="Ask the record."
+              lede="The assistant answers from these records and a short list of reviewed sources, and shows where every answer comes from."
+              listLabel="Try a question"
+              rows={HOME_QUESTIONS.map((question) => ({
+                label: question,
+                href: `/assistant?q=${encodeURIComponent(question)}` as Route,
+              }))}
+              className="border-t border-white/10 lg:border-t-0 lg:border-l"
+            />
           </div>
-          <div aria-hidden="true" className="relative mx-auto w-full max-w-[34rem]">
-            <AtlasSvg tone="dark" />
-            {projects.map((project) => {
-              const { left, top } = atlasPercent(project);
-              const color = PROJECT_STATUS_COLOR[project.status].dark;
-              return (
-                <span
-                  key={project.slug}
-                  className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-canopy-950/60"
-                  style={{
-                    left: `${left}%`,
-                    top: `${top}%`,
-                    ...(project.status === "planned"
-                      ? { boxShadow: `inset 0 0 0 2px ${color}` }
-                      : { backgroundColor: color }),
-                  }}
-                />
-              );
-            })}
+          <div className="flex flex-col gap-5 border-t border-white/10 px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-12">
+            <p className="max-w-xl text-[0.9375rem] leading-relaxed text-mint">
+              {projects.length} projects, {trees.length} tagged trees and every monitoring visit, in
+              one open record.
+            </p>
+            <Link
+              href={MAP_VIEW_HREF}
+              className={buttonVariants({
+                variant: "signal",
+                size: "lg",
+                className: "group shrink-0 self-start sm:self-auto",
+              })}
+            >
+              <MapIcon aria-hidden="true" />
+              Explore the map
+            </Link>
           </div>
         </div>
       </section>
     </>
+  );
+}
+
+/** Example questions on the homepage; each opens the assistant and asks it. */
+const HOME_QUESTIONS = [
+  "Which trees need attention?",
+  "What does a paused project mean?",
+  "When is the main rainy season in Ethiopia?",
+];
+
+/** One way into the records, in the closing panel: a short list of real starting points. */
+function ExploreColumn({
+  icon: Icon,
+  title,
+  lede,
+  listLabel,
+  rows,
+  className,
+}: {
+  icon: typeof QrCode;
+  title: string;
+  lede: string;
+  listLabel: string;
+  rows: { label: string; meta?: string; href: Route }[];
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-col px-6 py-10 sm:px-10 sm:py-12 lg:px-12 ${className ?? ""}`}>
+      <span className="flex size-11 items-center justify-center rounded-2xl bg-white/[0.08] text-lime">
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <h2 className="mt-6 font-display text-display-sm font-semibold md:text-display-md">
+        {title}
+      </h2>
+      <p className="mt-4 max-w-md leading-relaxed text-mint lg:min-h-[4.875rem]">{lede}</p>
+      <p className="mt-8 text-sm font-semibold text-white">{listLabel}</p>
+      <ul className="mt-2 border-t border-white/10">
+        {rows.map((row) => (
+          <li key={row.label} className="border-b border-white/[0.08]">
+            <Link
+              href={row.href}
+              className="group flex min-h-12 items-center justify-between gap-4 py-2.5 text-[0.9375rem] text-white/90 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-950"
+            >
+              {row.label}
+              <span className="flex shrink-0 items-center gap-3 text-sm text-mint-muted tabular-nums">
+                {row.meta}
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-[color,transform] duration-200 group-hover:text-lime motion-safe:group-hover:translate-x-0.5"
+                />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** One layer of the record in the homepage diagram, with a link to where it lives. */
+function RecordLayer({
+  icon: Icon,
+  layer,
+  role,
+  href,
+  cta,
+  children,
+}: {
+  icon: typeof QrCode;
+  layer: string;
+  role: string;
+  href: Route;
+  cta: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="relative grid grid-cols-[3rem_1fr] gap-x-4">
+      <span className="relative z-10 flex size-12 items-center justify-center rounded-2xl border border-line bg-white text-canopy-600 shadow-soft">
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <div className="rounded-card border border-line bg-white p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <p className="text-sm font-semibold text-lime-ink">{layer}</p>
+          <p className="text-[0.8125rem] text-ink-muted">{role}</p>
+        </div>
+        <div className="mt-3">{children}</div>
+        <div className="mt-4">
+          <ArrowLink href={href}>{cta}</ArrowLink>
+        </div>
+      </div>
+    </li>
   );
 }

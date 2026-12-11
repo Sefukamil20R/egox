@@ -1,14 +1,19 @@
-import { QrCode, SearchX } from "lucide-react";
-import type { Metadata } from "next";
+import { SearchX } from "lucide-react";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { ProjectLocator } from "@/components/geo/project-locator";
 import { treeHref } from "@/components/trees/links";
 import { TreeFilters } from "@/components/trees/tree-filters";
-import { TreeStatusBadge } from "@/components/ui/status-badge";
+import { StatusDot, TREE_STATUS_TONE, TreeStatusBadge } from "@/components/ui/status-badge";
 import { formatCalendarDate } from "@/domain/calendar-date";
 import type { TreeListItem } from "@/domain/records";
-import { hasActiveTreeFilters, parseTreeFilters } from "@/domain/tree-filters";
+import { TREE_STATUS_INFO, TREE_STATUSES } from "@/domain/tree";
+import {
+  hasActiveTreeFilters,
+  parseTreeFilters,
+  treeFiltersToQueryString,
+} from "@/domain/tree-filters";
 import { loadTreeDirectory } from "@/server/tree-directory";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Trees",
@@ -16,35 +21,68 @@ export const metadata: Metadata = {
     "Every tree with its own public ID and QR tag: species, planting date, place and its monitoring history.",
 };
 
+/** Column layout shared by the header row and every tree row on wide screens. */
+const COLUMNS =
+  "lg:grid-cols-[minmax(0,2.3fr)_8.5rem_minmax(0,1.7fr)_minmax(0,1.7fr)_6.5rem_7.5rem]";
+
 export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
   const filters = parseTreeFilters(await searchParams);
-  const { results, total, speciesCount, facets } = await loadTreeDirectory(filters);
+  const { results, total, conditionTotals, speciesCount, facets } =
+    await loadTreeDirectory(filters);
   const filtered = hasActiveTreeFilters(filters);
 
   return (
     <>
-      <header className="page-container pt-10 md:pt-14">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-7">
-            <h1 className="font-display text-display-xl font-semibold text-ink">Trees</h1>
-            <p className="mt-3 max-w-xl text-lede text-ink-soft">
-              Every tree has a permanent ID and a QR tag. Open one to see where it grows and how it
-              has done at every visit.
-            </p>
-          </div>
-          <div className="flex items-center gap-4 rounded-card bg-cloud p-5 lg:col-span-5 lg:mt-2">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-canopy-600 shadow-soft">
-              <QrCode aria-hidden="true" className="size-5" />
-            </span>
-            <p className="text-[0.9375rem] text-ink-soft">
-              <strong className="font-semibold text-ink">
-                {total} trees · {speciesCount} species
-              </strong>
-              <br />
-              Have a tag in hand? Type its ID, such as EGX-T-W4NZ2A, in the search.
-            </p>
-          </div>
+      <header className="page-container grid grid-cols-1 gap-8 pt-10 md:pt-14 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <div className="lg:col-span-7">
+          <h1 className="font-display text-display-xl font-semibold text-ink">Trees</h1>
+          <p className="mt-4 max-w-xl text-lede text-ink-soft">
+            The register of every tree E-GOX follows. Each has a permanent ID, a QR tag on the tree
+            and a dated record of every monitoring visit.
+          </p>
+          <p className="mt-3 max-w-xl text-[0.9375rem] text-ink-muted">
+            Holding a tag? Type the ID printed under the code, such as EGX-T-W4NZ2A, in the search.
+          </p>
         </div>
+        <nav aria-labelledby="by-condition" className="lg:col-span-5">
+          <p id="by-condition" className="text-sm text-ink-muted">
+            <span className="font-semibold text-ink">By condition at the latest visit.</span>{" "}
+            {total} trees, {speciesCount} species
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {TREE_STATUSES.map((status) => {
+              const active = filters.status === status;
+              const query = treeFiltersToQueryString({
+                ...filters,
+                status: active ? undefined : status,
+              });
+              return (
+                <li key={status}>
+                  <Link
+                    href={`/trees${query}` as Route}
+                    scroll={false}
+                    aria-current={active ? "true" : undefined}
+                    title={TREE_STATUS_INFO[status].description}
+                    className={
+                      active
+                        ? "flex h-10 items-center gap-2 rounded-xl border border-canopy-900 bg-canopy-900 px-3 text-sm font-medium text-white"
+                        : "flex h-10 items-center gap-2 rounded-xl border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-cloud"
+                    }
+                  >
+                    <StatusDot
+                      tone={TREE_STATUS_TONE[status]}
+                      surface={active ? "dark" : "light"}
+                    />
+                    {TREE_STATUS_INFO[status].label}
+                    <span className={active ? "text-mint" : "text-ink-muted tabular-nums"}>
+                      {conditionTotals[status]}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </header>
 
       <div className="sticky top-[4.5rem] z-30 mt-8 border-b border-line bg-white/90 backdrop-blur-xl">
@@ -70,13 +108,26 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
           )}
         </p>
         {results.length > 0 ? (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {results.map((tree) => (
-              <li key={tree.id} className="flex">
-                <TreeCard tree={tree} />
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-hidden rounded-card border border-line">
+            <div
+              aria-hidden="true"
+              className={`hidden gap-6 border-b border-line bg-cloud px-6 py-3 text-[0.8125rem] font-medium text-ink-muted lg:grid ${COLUMNS}`}
+            >
+              <span>Tree</span>
+              <span>Condition</span>
+              <span>Project</span>
+              <span>Place</span>
+              <span>Planted</span>
+              <span>Last visit</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {results.map((tree) => (
+                <li key={tree.id}>
+                  <TreeRow tree={tree} />
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
           <div className="flex flex-col items-center rounded-card bg-cloud px-6 py-20 text-center">
             <span className="flex size-12 items-center justify-center rounded-2xl bg-white text-ink-muted shadow-soft">
@@ -89,11 +140,7 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
               Check the tree ID on the tag, try a shorter search or remove a filter. The counts in
               each menu show how many trees an option would leave.
             </p>
-            <Link
-              href="/trees"
-              scroll={false}
-              className="mt-7 inline-flex h-11 items-center rounded-full bg-canopy-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-canopy-700"
-            >
+            <Link href="/trees" scroll={false} className={buttonVariants({ className: "mt-7" })}>
               Clear filters
             </Link>
           </div>
@@ -103,24 +150,28 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
   );
 }
 
-function TreeCard({ tree }: { tree: TreeListItem }) {
+/**
+ * One register entry. On wide screens the cells line up under the column
+ * headings; on phones they stack. Each cell carries its own label for screen
+ * readers, so the visual headings can stay hidden from them. The species name
+ * is the link, stretched over the whole row.
+ */
+function TreeRow({ tree }: { tree: TreeListItem }) {
+  const lastVisit = tree.lastObservedOn
+    ? `${formatCalendarDate(tree.lastObservedOn)}, ${tree.visitCount} ${tree.visitCount === 1 ? "visit" : "visits"}`
+    : "No visits yet";
   return (
-    <article className="group relative flex w-full flex-col overflow-hidden rounded-card border border-line bg-white transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:shadow-float has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-canopy-600 motion-reduce:hover:translate-y-0">
-      <div className="relative overflow-hidden">
-        <ProjectLocator
-          location={tree}
-          status={tree.project?.status ?? "in_progress"}
-          caption={`${tree.locality}, ${tree.region}`}
-          zoom={4}
-          className="aspect-[16/9] transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
-        />
-        <div className="absolute top-3.5 left-3.5">
-          <TreeStatusBadge status={tree.status} size="sm" surface="dark" />
+    <article
+      className={`group relative grid grid-cols-1 gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-cloud has-[a:focus-visible]:bg-cloud has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-canopy-600 sm:px-6 lg:items-center ${COLUMNS}`}
+    >
+      <div className="min-w-0">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-mono text-[0.8125rem] text-ink-muted">{tree.publicId}</span>
+          <span className="lg:hidden">
+            <TreeStatusBadge status={tree.status} size="sm" />
+          </span>
         </div>
-      </div>
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <span className="font-mono text-[0.8125rem] text-ink-muted">{tree.publicId}</span>
-        <h3 className="mt-2 font-display text-[1.5rem] leading-[1.1] font-medium tracking-tight text-ink italic">
+        <h3 className="mt-0.5 font-display text-[1.25rem] leading-tight font-medium text-ink italic">
           <Link
             href={treeHref(tree.publicId)}
             className="after:absolute after:inset-0 focus-visible:outline-none"
@@ -128,23 +179,28 @@ function TreeCard({ tree }: { tree: TreeListItem }) {
             {tree.species}
           </Link>
         </h3>
-        {tree.commonName && (
-          <p className="mt-1 text-[0.9375rem] text-ink-soft">{tree.commonName}</p>
-        )}
-        <div aria-hidden="true" className="min-h-5 flex-1" />
-        <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-1.5 border-t border-line pt-4 text-[0.8125rem]">
-          <dt className="text-ink-muted">Project</dt>
-          <dd className="truncate text-ink-soft">{tree.project?.name ?? "None"}</dd>
-          <dt className="text-ink-muted">Planted</dt>
-          <dd className="text-ink-soft">{formatCalendarDate(tree.plantedOn)}</dd>
-          <dt className="text-ink-muted">Last visit</dt>
-          <dd className="text-ink-soft">
-            {tree.lastObservedOn
-              ? `${formatCalendarDate(tree.lastObservedOn)} · ${tree.visitCount} ${tree.visitCount === 1 ? "visit" : "visits"}`
-              : "No visits yet"}
-          </dd>
-        </dl>
+        {tree.commonName && <p className="text-[0.875rem] text-ink-soft">{tree.commonName}</p>}
       </div>
+      <div className="hidden lg:block">
+        <span className="sr-only">Condition: </span>
+        <TreeStatusBadge status={tree.status} size="sm" />
+      </div>
+      <p className="min-w-0 text-[0.875rem] text-ink-soft">
+        <span className="text-ink-muted lg:sr-only">Project </span>
+        {tree.project?.name ?? "Not part of a project"}
+      </p>
+      <p className="min-w-0 text-[0.875rem] text-ink-soft">
+        <span className="text-ink-muted lg:sr-only">Place </span>
+        {tree.locality}, {tree.region}
+      </p>
+      <p className="text-[0.875rem] text-ink-soft">
+        <span className="text-ink-muted lg:sr-only">Planted </span>
+        {formatCalendarDate(tree.plantedOn)}
+      </p>
+      <p className="text-[0.875rem] text-ink-soft">
+        <span className="text-ink-muted lg:sr-only">Last visit </span>
+        {lastVisit}
+      </p>
     </article>
   );
 }

@@ -40,7 +40,7 @@ export default async function ConsoleLayout({ children }: LayoutProps<"/admin">)
             <Wordmark tone="dark" />
           </Link>
           <div className="flex flex-col gap-3">
-            <p className="eyebrow px-3 text-mint-muted">Management</p>
+            <p className="px-3 text-sm font-medium text-mint-muted">Management</p>
             <AdminNav layout="sidebar" />
           </div>
         </div>

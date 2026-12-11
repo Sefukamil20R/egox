@@ -7,7 +7,12 @@ import {
   toLikePattern,
 } from "./project-filters";
 import { parseDirectoryView, withDirectoryView } from "./directory-view";
-import { emptyTreeRegisterMessage, projectTimeline, treeCountLabel } from "./project-copy";
+import {
+  emptyTreeRegisterMessage,
+  projectStartLabel,
+  projectTimeline,
+  treeCountLabel,
+} from "./project-copy";
 import type { Project } from "./records";
 import { rankRelatedProjects } from "./related-projects";
 
@@ -60,6 +65,13 @@ describe("parseProjectFilters", () => {
 });
 
 describe("project copy", () => {
+  it("phrases the start as past or upcoming relative to today", () => {
+    expect(projectStartLabel({ startDate: "2024-06-15" }, "2026-12-11")).toBe("since Jun 2024");
+    expect(projectStartLabel({ startDate: "2027-07-01" }, "2026-12-11")).toBe("starts Jul 2027");
+    expect(projectStartLabel({ startDate: "2026-12-11" }, "2026-12-11")).toBe("since Dec 2026");
+    expect(projectStartLabel({ startDate: null }, "2026-12-11")).toBeNull();
+  });
+
   const base = {
     category: "reforestation",
     status: "in_progress",

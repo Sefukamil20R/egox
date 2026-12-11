@@ -36,11 +36,11 @@ Load the schema and the starting records from your own machine (PowerShell, from
 ```powershell
 $env:DATABASE_URL = "libsql://egox-<org>.turso.io"
 $env:DATABASE_AUTH_TOKEN = "<token>"
-npm run db:setup
+npm run db:remote:setup
 Remove-Item Env:DATABASE_URL, Env:DATABASE_AUTH_TOKEN
 ```
 
-`db:setup` applies migrations and loads the starting records only into an empty database, so it is safe to run again. **Never run `db:reset` against production**: it replaces all data.
+`db:remote:setup` applies migrations and loads the starting records only into an empty database, so it is safe to run again. The hosted database is reached only through the `db:remote:*` commands: `db:setup`, `db:migrate` and `db:reset` always use a local file and ignore a hosted `DATABASE_URL`, and `db:reset` refuses to run against a hosted database at all.
 
 ## 4. Generate the secrets
 
@@ -67,7 +67,7 @@ Use separate values for `SESSION_SECRET` and `RATE_LIMIT_SECRET`. Choose an `ADM
 | `RATE_LIMIT_SECRET` | a second generated secret |
 | `TRUST_PROXY` | `true` |
 | `GEMINI_API_KEY` | optional: key from a Google AI Studio project with no billing linked |
-| `GEMINI_MODEL` | optional: `gemini-2.5-flash-lite` |
+| `GEMINI_MODEL` | optional: `gemini-3.5-flash-lite` |
 | `ASSISTANT_MAX_RPM`, `ASSISTANT_MAX_RPD`, `ASSISTANT_VISITOR_RPM` | optional: set below your AI Studio limits |
 | `MAP_STYLE_URL` | optional: leave empty for the default map style |
 
@@ -106,7 +106,7 @@ Preview deployments get no production variables unless you add them for **Previe
 ```powershell
 $env:DATABASE_URL = "libsql://egox-<org>.turso.io"
 $env:DATABASE_AUTH_TOKEN = "<token>"
-npm run db:migrate
+npm run db:remote:migrate
 Remove-Item Env:DATABASE_URL, Env:DATABASE_AUTH_TOKEN
 ```
 

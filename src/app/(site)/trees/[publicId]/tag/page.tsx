@@ -10,6 +10,7 @@ import { isTreePublicId } from "@/domain/identifiers";
 import { getDb } from "@/server/db";
 import { QR_INK, treeQr } from "@/server/qr";
 import { getTreeProfile } from "@/server/repositories/trees";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Identification tag",
@@ -51,16 +52,19 @@ export default async function TreeTagPage({ params }: PageProps<"/trees/[publicI
           <h1 className="sr-only">Identification tag for tree {tree.publicId}</h1>
           {qr && (
             <div className="flex items-center gap-2">
-              <a
-                href={`/trees/${tree.publicId}/qr?format=png`}
-                download={`egox-tree-${tree.publicId}.png`}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink"
-              >
-                <Download aria-hidden="true" className="size-4" />
-                PNG
-                <span className="sr-only"> QR code for {tree.publicId}</span>
-              </a>
-              <PrintButton className="inline-flex h-10 items-center gap-2 rounded-full bg-canopy-900 px-4 text-sm font-semibold text-white hover:bg-canopy-700" />
+              {(["png", "svg"] as const).map((format) => (
+                <a
+                  key={format}
+                  href={`/trees/${tree.publicId}/qr?format=${format}`}
+                  download={`egox-tree-${tree.publicId}.${format}`}
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  <Download aria-hidden="true" className="size-4" />
+                  {format.toUpperCase()}
+                  <span className="sr-only"> QR code for {tree.publicId}</span>
+                </a>
+              ))}
+              <PrintButton className={buttonVariants({ size: "sm" })} />
             </div>
           )}
         </div>
@@ -110,6 +114,28 @@ export default async function TreeTagPage({ params }: PageProps<"/trees/[publicI
             </p>
           )}
         </article>
+
+        {qr && (
+          <section
+            aria-labelledby="tag-guidance"
+            className="mt-8 w-full max-w-[26rem] text-[0.9375rem] text-ink-soft print:hidden"
+          >
+            <h2 id="tag-guidance" className="font-semibold text-ink">
+              Before you fix it to the tree
+            </h2>
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5">
+              <li>Print at full size: the tag is 105 mm wide, the width of an A6 sheet.</li>
+              <li>Scan the printed code with a phone and check it opens this tree&rsquo;s page.</li>
+              <li>
+                Use weatherproof label stock or a laminated sheet. Hang it from a stake or a loose
+                tie at a height that is easy to scan, never nailed into the trunk.
+              </li>
+            </ol>
+            <p className="mt-3 text-[0.8125rem] text-ink-muted">
+              The SVG file stays sharp at any size, for engraved or printed metal tags.
+            </p>
+          </section>
+        )}
       </div>
     </div>
   );

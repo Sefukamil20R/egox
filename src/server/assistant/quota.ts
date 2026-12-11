@@ -1,5 +1,7 @@
 import type { AssistantLimits } from "@/server/env.schema";
 import type { Database } from "@/server/db/connection";
+import { and, eq } from "drizzle-orm";
+import { rateLimits } from "@/server/db/schema";
 import { consumeRateLimit } from "@/server/rate-limit";
 
 /**
@@ -96,4 +98,22 @@ export async function takeGeminiAllowance(
     now,
   });
   return minute.allowed;
+}
+
+/**
+ * Gemini calls counted against today's cap (the current Pacific day), read
+ * without counting a request. For the management dashboard.
+ */
+export async function geminiCallsToday(db: Database, now = Date.now()): Promise<number> {
+  const [row] = await db
+    .select({ count: rateLimits.count })
+    .from(rateLimits)
+    .where(
+      and(
+        eq(rateLimits.keyHash, GEMINI_KEY),
+        eq(rateLimits.bucket, "gemini-day"),
+        eq(rateLimits.windowStart, pacificDayStart(now)),
+      ),
+    );
+  return row?.count ?? 0;
 }

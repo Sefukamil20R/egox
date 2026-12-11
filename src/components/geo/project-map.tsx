@@ -625,7 +625,7 @@ function StatusKey() {
   return (
     <ul
       aria-label="Status key"
-      className="absolute bottom-3 left-3 z-[5] hidden gap-3 rounded-full bg-white/90 px-3.5 py-2 text-xs text-ink-soft shadow-soft backdrop-blur sm:flex"
+      className="absolute top-3 left-3 z-[5] hidden gap-3 rounded-full bg-white/90 px-3.5 py-2 text-xs text-ink-soft shadow-soft backdrop-blur sm:flex"
     >
       {(Object.keys(STATUS_HEX) as (keyof typeof STATUS_HEX)[]).map((status) => (
         <li key={status} className="flex items-center gap-1.5">

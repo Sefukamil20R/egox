@@ -14,7 +14,7 @@ import {
 } from "./form";
 import { LocationFields } from "./location-fields";
 
-const legend = "mb-4 text-sm font-semibold tracking-wide text-ink-muted uppercase";
+const legend = "mb-4 font-display text-base font-semibold text-ink";
 const conditionOptions = TREE_STATUSES.map((s) => ({ value: s, ...TREE_STATUS_INFO[s] }));
 
 /** Registering a tree, or editing a registered tree's details (never its ID or status). */

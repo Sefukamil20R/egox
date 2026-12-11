@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "./filter-select";
+import { inputVariants } from "@/components/ui/input";
 
 /**
  * Search and status filter for a dashboard list. A plain GET form: it works
@@ -43,7 +44,7 @@ export function ListFilter({
           maxLength={80}
           aria-label="Search"
           placeholder={placeholder}
-          className="h-11 w-full rounded-full border border-line-strong bg-white pr-4 pl-10 text-[0.9375rem] text-ink placeholder:text-ink-muted hover:border-ink-muted focus-visible:border-canopy-600 focus-visible:ring-2 focus-visible:ring-canopy-600/25 focus-visible:outline-none"
+          className={inputVariants({ className: "pl-10" })}
         />
       </div>
       <div className="flex gap-2.5">
