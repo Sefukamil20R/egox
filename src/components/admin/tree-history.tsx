@@ -48,9 +48,7 @@ export function TreeHistory({
             </span>
             <div className="flex min-w-0 flex-col gap-1.5">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                <span className="font-semibold tracking-wide text-ink-soft uppercase">
-                  {KIND_LABEL[entry.kind]}
-                </span>
+                <span className="font-semibold text-ink">{KIND_LABEL[entry.kind]}</span>
                 <span aria-hidden="true">·</span>
                 <time dateTime={entry.date}>{formatCalendarDate(entry.date)}</time>
               </p>

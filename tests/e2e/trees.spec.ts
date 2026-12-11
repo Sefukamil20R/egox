@@ -29,6 +29,20 @@ test.describe("tree directory", () => {
     await expect(page).toHaveURL(/\/trees\/EGX-T-F8DH4P$/);
   });
 
+  test("the condition overview counts every tree and filters by condition", async ({ page }) => {
+    await page.goto("/trees");
+    const overview = page.getByRole("navigation", { name: /By condition/ });
+    const needsAttention = overview.getByRole("link", { name: /Needs attention/ });
+    await expect(needsAttention).toContainText("2");
+    await needsAttention.click();
+    await expect(page).toHaveURL(/\/trees\?status=needs_attention$/);
+    await expect(page.getByRole("status")).toHaveText("2 of 11 trees match");
+    await expect(needsAttention).toHaveAttribute("aria-current", "true");
+    // Choosing it again clears the filter.
+    await needsAttention.click();
+    await expect(page.getByRole("status")).toHaveText("Showing all 11 trees");
+  });
+
   test("filters by project from a profile and explains an empty result", async ({ page }) => {
     await page.goto("/trees?project=sidama-shade-coffee-agroforestry");
     await expect(page.getByRole("button", { name: /Project.*Sidama Shade-Coffee/ })).toBeVisible();
@@ -47,7 +61,7 @@ test.describe("tree profile", () => {
   }) => {
     await page.goto(`/trees/${ID}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cordia africana");
-    const details = page.getByRole("region", { name: "Tree details" });
+    const details = page.getByRole("region", { name: "Registry record" });
     await expect(details).toContainText(ID);
     await expect(details).toContainText("Wanza Grove Youth Circle");
     await expect(details).toContainText("28 Jun 2024");
@@ -58,6 +72,10 @@ test.describe("tree profile", () => {
     await expect(visits.first()).toContainText("5 Oct 2026");
     await expect(visits.first()).toContainText("Latest");
     await expect(visits.last()).toContainText("28 Jun 2024");
+    // Visits are grouped by year and dated from planting.
+    await expect(visits.first()).toContainText("2026");
+    await expect(visits.first()).toContainText("after planting");
+    await expect(visits.last()).toContainText("Planting day");
     await expect(page.getByRole("region", { name: "Condition over time" })).toContainText(
       "6 visits from 28 Jun 2024 to 5 Oct 2026.",
     );
@@ -106,7 +124,7 @@ test.describe("tree profile", () => {
 
   test("the print tag carries a scannable code and the essentials", async ({ page, baseURL }) => {
     await page.goto(`/trees/${ID}`);
-    await page.getByRole("link", { name: "Print identification tag" }).click();
+    await page.getByRole("link", { name: "Open the printable tag" }).click();
     await expect(page).toHaveURL(new RegExp(`/trees/${ID}/tag$`));
     const tag = page.getByRole("article", { name: `Tag for tree ${ID}` });
     await expect(tag).toContainText("Cordia africana");

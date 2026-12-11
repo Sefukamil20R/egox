@@ -26,6 +26,7 @@ import { getDb } from "@/server/db";
 import { treeQr } from "@/server/qr";
 import { listRecordEdits, listStatusChanges } from "@/server/repositories/status-changes";
 import { getTreeProfile, listTreesForProject } from "@/server/repositories/trees";
+import { buttonVariants } from "@/components/ui/button";
 
 /** One lookup per request, shared by generateMetadata and the page. */
 const findTree = cache(async (publicId: string) => {
@@ -52,8 +53,7 @@ function safeDecode(value: string): string {
   }
 }
 
-const downloadClasses =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line-strong bg-white text-sm font-semibold text-ink transition-colors hover:border-ink";
+const downloadClasses = buttonVariants({ variant: "outline" });
 
 export default async function TreePage({ params }: PageProps<"/trees/[publicId]">) {
   const { publicId } = await params;
@@ -182,10 +182,9 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
       <div className="page-container grid grid-cols-1 gap-14 py-14 md:py-20 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 space-y-16 lg:col-span-7 xl:col-span-8">
           <section aria-labelledby="condition-heading">
-            <p className="eyebrow text-lime-ink">Monitoring</p>
             <h2
               id="condition-heading"
-              className="mt-4 font-display text-display-md font-semibold text-ink"
+              className="font-display text-display-md font-semibold text-ink"
             >
               Condition over time
             </h2>
@@ -206,45 +205,66 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
             </div>
             {entries.length > 0 ? (
               <ol className="mt-8 ml-1.5 border-l border-line-strong pl-7">
-                {entries.map((entry, index) => (
-                  <li key={entry.id} className="relative pb-9 last:pb-0">
-                    <span aria-hidden="true" className="absolute top-1.5 -left-[2.15rem]">
-                      <StatusDot
-                        tone={TREE_STATUS_TONE[entry.condition]}
-                        className={
-                          index === 0
-                            ? "size-3 ring-4 ring-white"
-                            : "size-3 opacity-60 ring-4 ring-white"
-                        }
-                      />
-                    </span>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <time
-                        dateTime={entry.observedOn}
-                        className="font-mono text-[0.8125rem] font-medium text-ink"
-                      >
-                        {formatCalendarDate(entry.observedOn)}
-                      </time>
-                      <TreeStatusBadge status={entry.condition} size="sm" />
-                      {entry.changedFrom && (
-                        <span className="text-xs text-ink-muted">
-                          was {TREE_STATUS_INFO[entry.changedFrom].label.toLowerCase()}
-                        </span>
+                {entries.map((entry, index) => {
+                  const year = entry.observedOn.slice(0, 4);
+                  const firstOfYear = year !== entries[index - 1]?.observedOn.slice(0, 4);
+                  return (
+                    <li key={entry.id} className="pb-9 last:pb-0">
+                      {firstOfYear && (
+                        <p
+                          className={
+                            index === 0
+                              ? "mb-4 font-display text-lg font-semibold text-ink"
+                              : "mb-5 border-t border-line pt-6 font-display text-lg font-semibold text-ink"
+                          }
+                        >
+                          {year}
+                        </p>
                       )}
-                      {index === 0 && (
-                        <span className="rounded-full bg-lime/30 px-2 py-0.5 text-xs font-medium text-canopy-800">
-                          Latest
+                      <div className="relative">
+                        <span aria-hidden="true" className="absolute top-1.5 -left-[2.15rem]">
+                          <StatusDot
+                            tone={TREE_STATUS_TONE[entry.condition]}
+                            className={
+                              index === 0
+                                ? "size-3 ring-4 ring-white"
+                                : "size-3 opacity-60 ring-4 ring-white"
+                            }
+                          />
                         </span>
-                      )}
-                    </div>
-                    <p className="mt-2.5 max-w-prose text-[1.0625rem] leading-relaxed text-ink">
-                      {entry.note}
-                    </p>
-                    <p className="mt-1 text-[0.8125rem] text-ink-muted">
-                      Recorded by {entry.recordedBy}
-                    </p>
-                  </li>
-                ))}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                          <time
+                            dateTime={entry.observedOn}
+                            className="font-mono text-[0.8125rem] font-medium text-ink"
+                          >
+                            {formatCalendarDate(entry.observedOn)}
+                          </time>
+                          <TreeStatusBadge status={entry.condition} size="sm" />
+                          {entry.changedFrom && (
+                            <span className="text-xs text-ink-muted">
+                              was {TREE_STATUS_INFO[entry.changedFrom].label.toLowerCase()}
+                            </span>
+                          )}
+                          {index === 0 && (
+                            <span className="rounded-full bg-lime/30 px-2 py-0.5 text-xs font-medium text-canopy-800">
+                              Latest
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2.5 max-w-prose text-[1.0625rem] leading-relaxed text-ink">
+                          {entry.note}
+                        </p>
+                        <p className="mt-1 text-[0.8125rem] text-ink-muted">
+                          {entry.observedOn === tree.plantedOn
+                            ? "Planting day"
+                            : `${ageLabel(tree.plantedOn, entry.observedOn)} after planting`}
+                          <span aria-hidden="true"> · </span>
+                          Recorded by {entry.recordedBy}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
             ) : (
               <p className="mt-6 rounded-2xl bg-cloud px-5 py-6 text-[0.9375rem] text-ink-soft">
@@ -266,7 +286,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                 {recordChanges.map((entry, index) => (
                   <li key={`${entry.kind}-${index}`} className="px-5 py-4">
                     <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
-                      <span className="font-semibold tracking-wide text-ink-soft uppercase">
+                      <span className="font-semibold text-ink">
                         {entry.kind === "registered"
                           ? "Registered"
                           : entry.kind === "correction"
@@ -330,10 +350,10 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                   </a>
                   <Link
                     href={`/trees/${tree.publicId}/tag` as Route}
-                    className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-canopy-900 text-sm font-semibold text-white transition-colors hover:bg-canopy-700"
+                    className={buttonVariants({ className: "col-span-2" })}
                   >
                     <Printer aria-hidden="true" className="size-4" />
-                    Print identification tag
+                    Open the printable tag
                   </Link>
                 </div>
               </>
@@ -349,8 +369,8 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
             aria-labelledby="details-heading"
             className="rounded-card border border-line p-6"
           >
-            <h2 id="details-heading" className="kicker text-ink-muted">
-              Tree details
+            <h2 id="details-heading" className="font-semibold text-ink">
+              Registry record
             </h2>
             <dl className="mt-3 divide-y divide-line">
               {details.map(({ term, value }) => (
@@ -395,11 +415,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
           <div className="page-container py-16 md:py-20">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="eyebrow text-lime-ink">Same project</p>
-                <h2
-                  id="siblings-heading"
-                  className="mt-4 font-display text-display-md font-semibold"
-                >
+                <h2 id="siblings-heading" className="font-display text-display-md font-semibold">
                   More trees in {tree.project.name}
                 </h2>
               </div>

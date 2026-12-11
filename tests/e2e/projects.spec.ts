@@ -35,6 +35,15 @@ test.describe("home page", () => {
     await expect(page).toHaveURL(/\/trees\/EGX-T-W4NZ2A$/);
   });
 
+  test("a typed tag ID finds its tree", async ({ page }) => {
+    await page.goto("/");
+    const section = page.getByRole("region", { name: "Every tree carries its own story." });
+    await section.getByLabel("Holding a tree tag?").fill("egx-t-w4nz2a");
+    await section.getByRole("button", { name: "Find the tree" }).click();
+    await expect(page).toHaveURL(/\/trees\?q=egx-t-w4nz2a$/);
+    await expect(page.getByRole("link", { name: /Cordia africana/ }).first()).toBeVisible();
+  });
+
   test("the tree record excerpt comes from the database", async ({ page }) => {
     await page.goto("/");
     const record = page.getByRole("article", { name: /Cordia africana/ });
@@ -43,15 +52,65 @@ test.describe("home page", () => {
     await expect(record.getByRole("listitem").first()).toBeVisible();
   });
 
+  test("the record ledger and the three record layers come from the database", async ({ page }) => {
+    await page.goto("/");
+    const hero = page.getByRole("region", { name: "Restoration you can follow." });
+    await expect(hero.getByText("trees with a QR tag")).toBeVisible();
+    await expect(hero).toContainText("11");
+    const layers = page
+      .getByRole("region", { name: "Planting is announced. Follow-up rarely is." })
+      .getByRole("listitem");
+    await expect(layers).toHaveCount(3);
+    await expect(layers.nth(0)).toContainText("Sidama Shade-Coffee Agroforestry");
+    await expect(layers.nth(1)).toContainText("EGX-T-W4NZ2A");
+    await expect(layers.nth(2)).toContainText("5 Oct 2026");
+  });
+
+  test("a stage link opens the directory filtered by stage", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /^1 paused/ }).click();
+    await expect(page).toHaveURL(/\/projects\?status=paused$/);
+  });
+
   test("a category tile opens the directory already filtered", async ({ page }) => {
     await page.goto("/");
     await page
-      .getByRole("region", { name: "Find work by what it does." })
-      .getByRole("link", { name: /Agroforestry/ })
+      .getByRole("navigation", { name: "By kind of work" })
+      .getByRole("link", { name: /^Agroforestry/ })
       .click();
     await expect(page).toHaveURL(/\/projects\?category=agroforestry$/);
     await expect(status(page)).toHaveText("3 of 9 projects match");
     await expect(page.getByRole("button", { name: /Category.*Agroforestry/ })).toBeVisible();
+  });
+});
+
+test.describe("home page closing panel", () => {
+  test("a region opens the map focused on that region", async ({ page }) => {
+    await page.goto("/");
+    const panel = page.getByRole("region", { name: "Keep exploring" });
+    const first = panel.getByRole("link", { name: /projects?$/ }).first();
+    const region = (await first.textContent())!.replace(/\d+ projects?$/, "").trim();
+    await first.click();
+    await expect(page).toHaveURL(
+      new RegExp(`/map\\?region=${encodeURIComponent(region).replace(/%20/g, "\\+")}$`),
+    );
+  });
+
+  test("an example question opens the assistant and asks it once", async ({ page }) => {
+    await page.goto("/");
+    await page
+      .getByRole("region", { name: "Keep exploring" })
+      .getByRole("link", { name: "What does a paused project mean?" })
+      .click();
+    await expect(page).toHaveURL(/\/assistant$/);
+    await expect(page.getByText("What does a paused project mean?").first()).toBeVisible();
+  });
+
+  test("the assistant ignores questions that are not its own examples", async ({ page }) => {
+    await page.goto("/assistant?q=Tell%20me%20something%20else");
+    await expect(page.getByRole("heading", { level: 1, name: "Ask the record." })).toBeVisible();
+    await expect(page).toHaveURL(/\?q=/);
+    await expect(page.getByRole("navigation", { name: "Example questions" })).toBeVisible();
   });
 });
 
@@ -155,6 +214,39 @@ test.describe("project directory", () => {
     await expect(page).toHaveURL(/\/projects\/entoto-ridge-native-canopy$/);
   });
 
+  test("the status key never covers the map credit", async ({ page, isMobile }) => {
+    test.skip(isMobile, "The status key is shown on wide screens");
+    await page.goto("/projects");
+    const map = page.getByRole("region", { name: "Map of projects" });
+    const key = map.getByRole("list", { name: "Status key" });
+    const credit = map.locator(".maplibregl-ctrl-attrib");
+    await expect(key).toBeVisible();
+    await expect(credit).toBeVisible({ timeout: 15_000 });
+    const [a, b] = await Promise.all([key.boundingBox(), credit.boundingBox()]);
+    expect(a && b).toBeTruthy();
+    const overlap =
+      a!.x < b!.x + b!.width &&
+      b!.x < a!.x + a!.width &&
+      a!.y < b!.y + b!.height &&
+      b!.y < a!.y + a!.height;
+    expect(overlap).toBe(false);
+  });
+
+  test("on phones the map page's list button never covers the map credit", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "The floating list button is shown on phones");
+    await page.goto("/map");
+    const credit = page.locator(".maplibregl-ctrl-attrib");
+    const button = page.getByRole("link", { name: "Show list" });
+    await expect(credit).toBeVisible({ timeout: 15_000 });
+    await expect(button).toBeVisible();
+    const [a, b] = await Promise.all([button.boundingBox(), credit.boundingBox()]);
+    expect(a && b).toBeTruthy();
+    expect(a!.y >= b!.y + b!.height || b!.y >= a!.y + a!.height).toBe(true);
+  });
+
   test("phones switch between the list and the map", async ({ page, isMobile }) => {
     test.skip(!isMobile, "The floating switch is for phones");
     await page.goto("/projects");
@@ -185,9 +277,11 @@ test.describe("project map page", () => {
 test.describe("project record", () => {
   test("shows facts, status and the tree register", async ({ page }) => {
     await page.goto("/projects/entoto-ridge-native-canopy");
+    await expect(page.locator("main header")).toContainText("Addis Ababa");
     const facts = page.getByRole("complementary", { name: "Project facts" });
-    await expect(facts).toContainText("Addis Ababa");
-    await expect(facts).toContainText("Coordinates");
+    // Condition counts come from the register: one healthy, one needing attention, one establishing.
+    await expect(facts.getByRole("listitem")).toHaveCount(3);
+    await expect(facts).toContainText("Record updated");
     await expect(page.getByText("Work started")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Trees in this project" })).toBeVisible();
     // The register is a table on wide screens and a list on phones.

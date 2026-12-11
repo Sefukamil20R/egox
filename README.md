@@ -28,6 +28,8 @@ npm run dev                  # http://localhost:3000
 
 `npm run dev` first runs `db:setup`, which applies migrations to the local SQLite file (`data/egox.db`) and loads the sample data only if the database is empty. Your edits are never overwritten; use `npm run db:reset` to restore the original sample data.
 
+Local work never touches a hosted database. Outside production, a hosted `DATABASE_URL` (for example a Turso address left in `.env.local`) is ignored and the local file is used instead, and the start-up summary says so. To connect the development server to a hosted database on purpose, set `ALLOW_REMOTE_DATABASE=true`. The `db:*` commands follow the same rule; the hosted database is reached only through `db:remote:migrate` and `db:remote:setup`, and `db:reset` never runs against it.
+
 On startup the server prints which optional features are active (public base URL, admin, assistant mode). It never prints secret values. If a value is malformed, the server logs the exact problem and answers every request with an error until the value is fixed.
 
 ## Scripts
@@ -45,6 +47,8 @@ On startup the server prints which optional features are active (public base URL
 | `npm run db:setup` | Apply migrations; load sample data only into an empty database |
 | `npm run db:reset` | Apply migrations and **replace all data** with the sample dataset |
 | `npm run db:migrate` | Apply pending migrations only |
+| `npm run db:remote:migrate` | Apply pending migrations to the hosted database (`DATABASE_URL` must be a hosted address) |
+| `npm run db:remote:setup` | As `db:setup`, against the hosted database |
 | `npm run db:generate` | Generate a new SQL migration after changing `src/server/db/schema.ts` |
 
 ## Environment variables
@@ -54,9 +58,9 @@ All variables are documented in [`.env.example`](.env.example), which contains p
 | Variable | Default / behaviour when unset |
 |---|---|
 | `APP_BASE_URL` | `http://localhost:3000` in development; **required in production**. It is the only source for QR and canonical URLs: the request Host header is never used. Set it to your LAN address to scan QR codes with a phone. |
-| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Local file `file:./data/egox.db`; the token is only for a hosted libSQL database |
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Local file `file:./data/egox.db`; the token is only for a hosted libSQL database. Outside production a hosted address is ignored unless `ALLOW_REMOTE_DATABASE=true`. |
 | `ADMIN_PASSCODE`, `SESSION_SECRET` | Admin disabled (fails closed). It needs a passcode of 12+ characters and a secret of 32+ characters. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Assistant shows matching passages, labelled as not AI-written. Free tier only; recommended model `gemini-2.5-flash-lite`; run `npm run assistant:check` to confirm the model works for your key and region |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Assistant shows matching passages, labelled as not AI-written. Free tier only; recommended model `gemini-3.5-flash-lite`; run `npm run assistant:check` to confirm the model works for your key and region |
 | `ASSISTANT_MAX_RPM`, `ASSISTANT_MAX_RPD`, `ASSISTANT_VISITOR_RPM` | 8/min, 200/day, 6 per visitor per minute. Set them below the limits Google AI Studio shows for your project; they protect the free quota and are not a billing control |
 | `RATE_LIMIT_SECRET` | Falls back to `SESSION_SECRET`, then a random key per server start |
 | `TRUST_PROXY` | `false`: proxy IP headers are ignored, so all visitors share one assistant rate-limit bucket and one sign-in limit. Set `true` in production behind a proxy that appends `X-Forwarded-For` |

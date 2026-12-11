@@ -9,13 +9,14 @@ import { TreeRegister } from "@/components/projects/tree-register";
 import { CategoryLabel } from "@/components/ui/category-label";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { Coordinates } from "@/components/ui/provenance";
-import { ProjectStatusBadge } from "@/components/ui/status-badge";
+import { ProjectStatusBadge, StatusDot, TREE_STATUS_TONE } from "@/components/ui/status-badge";
 import { formatCalendarDate, todayCalendarDate } from "@/domain/calendar-date";
 import { directoryHref } from "@/domain/directory-view";
 import { PROJECT_SLUG_PATTERN } from "@/domain/identifiers";
-import { PROJECT_CATEGORY_INFO, PROJECT_STATUS_INFO, type ProjectStatus } from "@/domain/project";
+import { PROJECT_STATUS_INFO, type ProjectStatus } from "@/domain/project";
 import { emptyTreeRegisterMessage, projectTimeline } from "@/domain/project-copy";
 import { projectFiltersToQueryString } from "@/domain/project-filters";
+import { TREE_STATUS_INFO, TREE_STATUSES } from "@/domain/tree";
 import { rankRelatedProjects } from "@/domain/related-projects";
 import { getDb } from "@/server/db";
 import { getProjectBySlug, listProjects } from "@/server/repositories/projects";
@@ -76,11 +77,24 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
       : []),
   ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
+  // Condition of each tree at its latest visit, and the most recent visit overall.
+  const conditions = TREE_STATUSES.map((status) => ({
+    status,
+    count: trees.filter((tree) => tree.status === status).length,
+  })).filter(({ count }) => count > 0);
+  const lastVisit = trees.reduce<string | null>(
+    (latest, tree) =>
+      tree.lastObservedOn && (!latest || tree.lastObservedOn > latest)
+        ? tree.lastObservedOn
+        : latest,
+    null,
+  );
+
   const glance = [
     { term: "Region", value: project.region },
-    { term: "Locality", value: project.locality },
-    ...projectTimeline(project, today).map(({ term, value }) => ({ term, value })),
+    ...projectTimeline(project, today),
     { term: "Trees recorded", value: trees.length > 0 ? String(trees.length) : "None" },
+    ...(lastVisit ? [{ term: "Last field visit", value: formatCalendarDate(lastVisit) }] : []),
   ];
 
   return (
@@ -131,8 +145,8 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </figure>
         </div>
         <div className="border-t border-white/[0.08]">
-          <dl className="page-container grid grid-cols-2 gap-px md:grid-cols-4">
-            {glance.slice(0, 4).map(({ term, value }) => (
+          <dl className="page-container grid grid-cols-2 gap-x-6 md:auto-cols-fr md:grid-flow-col">
+            {glance.map(({ term, value }) => (
               <div key={term} className="py-5 md:py-6">
                 <dt className="kicker text-mint-muted">{term}</dt>
                 <dd className="mt-1.5 font-display text-lg font-medium text-white">{value}</dd>
@@ -145,8 +159,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
       <div className="page-container grid grid-cols-1 gap-14 py-14 md:py-20 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 space-y-16 lg:col-span-8">
           <section aria-labelledby="about-project">
-            <p className="eyebrow text-lime-ink">Overview</p>
-            <h2 id="about-project" className="mt-4 font-display text-display-md font-semibold">
+            <h2 id="about-project" className="font-display text-display-md font-semibold">
               About this project
             </h2>
             <div className="mt-5 max-w-prose space-y-4 text-[1.0625rem] leading-relaxed text-ink-soft">
@@ -157,9 +170,8 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </section>
 
           <section aria-labelledby="status-heading">
-            <p className="eyebrow text-lime-ink">Progress</p>
-            <h2 id="status-heading" className="mt-4 font-display text-display-md font-semibold">
-              Status
+            <h2 id="status-heading" className="font-display text-display-md font-semibold">
+              Progress
             </h2>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-cloud p-4">
               <ProjectStatusBadge status={project.status} />
@@ -200,9 +212,8 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             )}
           </section>
 
-          <section aria-labelledby="trees-heading">
-            <p className="eyebrow text-lime-ink">Tree register</p>
-            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <section id="trees" aria-labelledby="trees-heading" className="scroll-mt-24">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id="trees-heading" className="font-display text-display-md font-semibold">
                 Trees in this project
               </h2>
@@ -224,29 +235,44 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
 
         <aside aria-label="Project facts" className="lg:col-span-4">
           <div className="space-y-4 lg:sticky lg:top-24">
-            <div className="rounded-card border border-line bg-white p-6 shadow-soft">
-              <p className="kicker text-ink-muted">At a glance</p>
-              <dl className="mt-3 divide-y divide-line">
-                {[
-                  ...glance,
-                  { term: "Category", value: PROJECT_CATEGORY_INFO[project.category].label },
-                ].map(({ term, value }) => (
-                  <div key={term} className="flex items-baseline justify-between gap-4 py-3">
-                    <dt className="text-sm text-ink-muted">{term}</dt>
-                    <dd className="text-right text-[0.9375rem] font-medium text-ink">{value}</dd>
-                  </div>
-                ))}
-                <div className="flex items-baseline justify-between gap-4 py-3">
-                  <dt className="text-sm text-ink-muted">Coordinates</dt>
-                  <dd className="text-right">
-                    <Coordinates value={project} />
-                  </dd>
-                </div>
-              </dl>
-              <p className="mt-4 text-xs text-ink-muted">
-                Updated {formatCalendarDate(project.updatedAt.slice(0, 10))}
+            {conditions.length > 0 && (
+              <div className="rounded-card border border-line bg-white p-6">
+                <h2 className="font-semibold text-ink">Tree condition</h2>
+                <p className="mt-1 text-[0.8125rem] text-ink-muted">
+                  As seen at each tree&rsquo;s latest visit
+                </p>
+                <ul className="mt-4 space-y-2.5">
+                  {conditions.map(({ status, count }) => (
+                    <li key={status} className="flex items-center gap-2.5 text-[0.9375rem]">
+                      <StatusDot tone={TREE_STATUS_TONE[status]} />
+                      <span className="text-ink">{TREE_STATUS_INFO[status].label}</span>
+                      <span className="ml-auto text-ink-muted tabular-nums">{count}</span>
+                    </li>
+                  ))}
+                </ul>
+                <a
+                  href="#trees"
+                  className="mt-4 block border-t border-line pt-4 text-sm font-semibold text-canopy-600 hover:text-canopy-900"
+                >
+                  See every tree
+                </a>
+              </div>
+            )}
+
+            <div className="rounded-card bg-cloud p-6 text-sm">
+              <h2 className="font-semibold text-ink">About this record</h2>
+              <p className="mt-2 leading-relaxed text-ink-soft">
+                The map point and coordinates mark the project site. Each tree&rsquo;s own position
+                is on its profile.
+              </p>
+              <p className="mt-3 text-ink-muted">
+                Record updated{" "}
+                <time dateTime={project.updatedAt.slice(0, 10)} className="font-medium text-ink">
+                  {formatCalendarDate(project.updatedAt.slice(0, 10))}
+                </time>
               </p>
             </div>
+
             <Link
               href={
                 directoryHref(
@@ -274,13 +300,12 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           <div className="page-container py-16 md:py-24">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="eyebrow text-lime-ink">Keep exploring</p>
-                <h2
-                  id="related-heading"
-                  className="mt-4 font-display text-display-md font-semibold"
-                >
+                <h2 id="related-heading" className="font-display text-display-md font-semibold">
                   Related projects
                 </h2>
+                <p className="mt-2 text-ink-soft">
+                  The same kind of work or region first, then the nearest projects.
+                </p>
               </div>
               <ArrowLink href="/projects">All projects</ArrowLink>
             </div>

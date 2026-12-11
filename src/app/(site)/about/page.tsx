@@ -24,7 +24,7 @@ import Link from "next/link";
 import { SectionHeading } from "@/components/layout/section-heading";
 import { formatCalendarDate } from "@/domain/calendar-date";
 import { loadKnowledgeDocuments } from "@/server/assistant/knowledge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { PROJECT_STATUS_COLOR, ProjectStatusBadge } from "@/components/ui/status-badge";
 import { MAP_VIEW_HREF } from "@/config/navigation";
 import { PROJECT_STATUS_INFO, PROJECT_STATUSES } from "@/domain/project";
@@ -147,7 +147,7 @@ export default function AboutPage() {
           <p className="eyebrow text-lime">About E-GOX</p>
           <h1 className="mt-6 animate-rise font-display text-display-lg font-semibold text-balance md:text-display-xl">
             <span className="block">Environmental action,</span>
-            <span className="block text-lime">recorded so it can be followed.</span>
+            <span className="block">recorded so it can be followed.</span>
           </h1>
           <p className="mt-7 max-w-2xl text-lede text-mint">
             E-GOX, the Ethiopia Green Opportunity Exchange, brings initiatives across Ethiopia into
@@ -180,8 +180,7 @@ export default function AboutPage() {
       {/* Mission: a statement card beside three commitments. */}
       <section aria-labelledby="mission" className="scroll-mt-28 py-20 md:py-28">
         <div className="page-container">
-          <p className="eyebrow text-lime-ink">Our mission</p>
-          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="on-dark relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-canopy-900 p-8 text-white md:p-10 lg:col-span-7">
               <Quote aria-hidden="true" className="size-10 text-lime" />
               <h2
@@ -223,7 +222,6 @@ export default function AboutPage() {
         <div className="page-container">
           <SectionHeading
             id="how-records-connect"
-            kicker="One source of truth"
             title="How records connect."
             lede="Every page reads from one set of records, so a change made in one place appears everywhere it is shown: in the directory, on the map and on each profile."
           />
@@ -263,7 +261,6 @@ export default function AboutPage() {
         <div className="page-container">
           <SectionHeading
             id="how-records-are-kept"
-            kicker="Method"
             title="How records are kept."
             lede="Four practices keep every record readable and honest about what happened on the ground."
           />
@@ -317,7 +314,6 @@ export default function AboutPage() {
         <div className="page-container">
           <SectionHeading
             id="project-status"
-            kicker="Reading a record"
             title="What a project's status means."
             lede="A status describes where an initiative stands. Each change is dated and kept in the project's history."
           />
@@ -349,7 +345,6 @@ export default function AboutPage() {
         <div className="page-container">
           <SectionHeading
             id="knowledge"
-            kicker="Climate assistant"
             title="What the assistant knows."
             lede="It answers only from these sources and the live project and tree records, and cites them with every answer. Publications are summarised in E-GOX's own words from the pages listed."
           />
@@ -366,9 +361,7 @@ export default function AboutPage() {
                 id={doc.id}
                 className="flex scroll-mt-28 flex-col rounded-[1.5rem] border border-line bg-white p-6 transition-shadow duration-300 hover:shadow-soft"
               >
-                <p className="text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase">
-                  {doc.publisher}
-                </p>
+                <p className="text-[0.8125rem] font-medium text-ink-muted">{doc.publisher}</p>
                 <a
                   href={doc.url ?? undefined}
                   target="_blank"
@@ -444,7 +437,6 @@ export default function AboutPage() {
         <div className="page-container">
           <SectionHeading
             id="credits"
-            kicker="Attribution"
             title="Maps and credits."
             lede="The maps and type on E-GOX are built from openly licensed work. These are the sources and their terms."
           />
@@ -484,7 +476,7 @@ export default function AboutPage() {
             </Button>
             <Link
               href={MAP_VIEW_HREF}
-              className="inline-flex h-12 items-center rounded-full border border-white/20 px-6 text-[0.9375rem] font-semibold text-white transition-colors duration-200 hover:border-white/50 hover:bg-white/[0.04]"
+              className={buttonVariants({ variant: "onDark", size: "lg" })}
             >
               Open the map
             </Link>

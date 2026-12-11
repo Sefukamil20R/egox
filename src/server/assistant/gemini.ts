@@ -1,5 +1,6 @@
 import "server-only";
 import { ApiError, GoogleGenAI, Type } from "@google/genai";
+import { thinkingConfigFor } from "./gemini-config";
 import { buildPrompt, SYSTEM_INSTRUCTION } from "./prompt";
 import {
   type AnswerProvider,
@@ -43,9 +44,23 @@ export function parseRetryDelay(message: string): number | null {
   return match?.[1] ? Math.ceil(Number(match[1])) : null;
 }
 
+/**
+ * True for the SDK's ApiError. Checked by shape as well as by class: in the
+ * Next.js server bundle the SDK can load twice (ESM and CommonJS), and then
+ * `instanceof` fails and an HTTP error would be misreported as "unavailable".
+ */
+function isApiError(error: unknown): error is { status: number; message: string } {
+  if (error instanceof ApiError) return true;
+  return (
+    error instanceof Error &&
+    error.name === "ApiError" &&
+    typeof (error as { status?: unknown }).status === "number"
+  );
+}
+
 export function classifyError(error: unknown): ProviderError {
   if (error instanceof ProviderError) return error;
-  if (error instanceof ApiError) {
+  if (isApiError(error)) {
     const { status, message } = error;
     if (status === 429) {
       const daily = /PerDay/i.test(message);
@@ -109,7 +124,7 @@ export function createGeminiProvider(apiKey: string, model: string): AnswerProvi
             responseSchema: RESPONSE_SCHEMA,
             temperature: 0.2,
             maxOutputTokens: 800,
-            thinkingConfig: { thinkingBudget: 0 },
+            thinkingConfig: thinkingConfigFor(model),
             abortSignal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
           },
         });

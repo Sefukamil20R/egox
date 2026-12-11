@@ -23,6 +23,8 @@
     "db:migrate": "tsx scripts/db.mts migrate",
     "db:setup": "tsx scripts/db.mts setup",
     "db:reset": "tsx scripts/db.mts reset",
+    "db:remote:migrate": "tsx scripts/db.mts migrate --remote",
+    "db:remote:setup": "tsx scripts/db.mts setup --remote",
     "assistant:check": "tsx scripts/assistant-check.mts"
   },
   "dependencies": {

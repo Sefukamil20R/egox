@@ -23,6 +23,7 @@ import {
   projectFiltersToQueryString,
 } from "@/domain/project-filters";
 import { cn } from "@/lib/utils";
+import { inputVariants } from "@/components/ui/input";
 
 export type FilterFacets = {
   category: Record<ProjectCategory, number>;
@@ -139,7 +140,7 @@ export function ProjectFilters({
               SEARCH_DELAY_MS,
             );
           }}
-          className="h-11 w-full rounded-full border border-transparent bg-cloud pr-10 pl-11 text-[0.9375rem] text-ink transition-colors placeholder:text-ink-muted hover:border-line-strong focus-visible:border-canopy-600 focus-visible:bg-white focus-visible:outline-none [&::-webkit-search-cancel-button]:cursor-pointer"
+          className={inputVariants({ surface: "muted", className: "pr-10 pl-11" })}
         />
         {isPending && (
           <LoaderCircle
@@ -192,7 +193,7 @@ export function ProjectFilters({
               setValues(cleared);
               navigate(cleared);
             }}
-            className="ml-1 h-10 shrink-0 rounded-full px-3 text-sm font-semibold text-canopy-600 transition-colors hover:bg-cloud hover:text-canopy-900"
+            className="ml-1 h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-canopy-600 transition-colors outline-none hover:bg-cloud hover:text-canopy-900 focus-visible:ring-2 focus-visible:ring-canopy-600"
           >
             Clear all
           </button>

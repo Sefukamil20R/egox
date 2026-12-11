@@ -65,7 +65,7 @@ export default async function OverviewPage() {
         <div className="admin-container flex flex-col gap-6 pt-8 md:pt-10">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div className="flex flex-col gap-2">
-              <p className="eyebrow text-lime-ink">
+              <p className="text-sm font-medium text-lime-ink">
                 {LONG_DATE.format(new Date(`${today}T00:00:00Z`))}
               </p>
               <h1 className="font-display text-display-md font-semibold text-ink">Overview</h1>
@@ -152,7 +152,7 @@ export default async function OverviewPage() {
                   key={tree.publicId}
                   href={`/admin/trees/${tree.publicId}#visit`}
                   badge={<TreeStatusBadge status={tree.status} size="sm" />}
-                  title={tree.species}
+                  title={<i>{tree.species}</i>}
                   meta={`${tree.publicId} · ${tree.locality} · last visit ${tree.lastObservedOn ? formatCalendarDate(tree.lastObservedOn) : "none"}`}
                   action="Record a visit"
                 />
@@ -166,7 +166,7 @@ export default async function OverviewPage() {
                       Visit due
                     </span>
                   }
-                  title={tree.species}
+                  title={<i>{tree.species}</i>}
                   meta={`${tree.publicId} · ${
                     tree.lastObservedOn
                       ? `last visit ${ageLabel(tree.lastObservedOn, today)} ago`
@@ -217,7 +217,7 @@ export default async function OverviewPage() {
                     <ClipboardPlus aria-hidden="true" className="mt-0.5 size-4 text-canopy-600" />
                     <span className="flex min-w-0 flex-col gap-1">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                        <span className="font-semibold text-ink group-hover:underline">
+                        <span className="font-semibold text-ink italic group-hover:underline">
                           {item.tree.species}
                         </span>
                         <TreeStatusBadge status={item.condition} size="sm" />
@@ -255,7 +255,11 @@ export default async function OverviewPage() {
                       }
                       className="font-semibold underline-offset-4 hover:underline"
                     >
-                      {item.record.type === "project" ? item.record.name : item.record.species}
+                      {item.record.type === "project" ? (
+                        item.record.name
+                      ) : (
+                        <i>{item.record.species}</i>
+                      )}
                     </Link>{" "}
                     <span className="text-ink-soft">
                       {item.fromStatus
@@ -288,7 +292,7 @@ function AttentionRow<T extends string>({
 }: {
   href: Route<T>;
   badge: React.ReactNode;
-  title: string;
+  title: React.ReactNode;
   meta: string;
   action: string;
 }) {

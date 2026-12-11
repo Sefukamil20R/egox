@@ -3,8 +3,9 @@
 import { Check, Copy, Quote, SearchX, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { type AssistantAnswer, PASSAGES_REASON_TEXT } from "@/domain/assistant";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SourceList, sourceAnchor } from "./source-list";
+import { SourceList, sourceAnchor, summarizeSources } from "./source-list";
 
 type Generated = Extract<AssistantAnswer, { state: "generated" }>;
 type Passages = Extract<AssistantAnswer, { state: "passages" }>;
@@ -23,7 +24,7 @@ function StateLabel({
   return (
     <p
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+        "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold",
         tone === "ai" && "bg-canopy-950 text-lime",
         tone === "text" && "border border-line-strong bg-white text-ink",
         tone === "none" && "bg-cloud text-ink-soft",
@@ -66,9 +67,7 @@ function Layout({
     >
       <div className={cn(!compact && "lg:col-span-7")}>{body}</div>
       <aside className={cn(!compact && "lg:col-span-5")} aria-label="Sources for this answer">
-        <p className="mb-3 text-[0.6875rem] font-semibold tracking-[0.16em] text-ink-muted uppercase">
-          Sources
-        </p>
+        <p className="mb-3 text-sm font-semibold text-ink">Sources</p>
         {sources}
       </aside>
     </div>
@@ -103,8 +102,9 @@ export function GeneratedAnswer({
         <StateLabel tone="ai" icon={Sparkles}>
           AI answer · {answer.provider.name}
         </StateLabel>
-        <span className="text-xs text-ink-muted">
-          Written by {answer.provider.model} from the sources listed, claim by claim.
+        <span className="text-[0.8125rem] text-ink-muted">
+          Written by {answer.provider.model} from {summarizeSources(answer.passages)}, with each
+          sentence numbered to its source.
         </span>
       </div>
       <Layout
@@ -135,24 +135,16 @@ export function GeneratedAnswer({
             </div>
             {answer.uncertainty && (
               <div className="mt-6 rounded-2xl border border-dashed border-line-strong px-5 py-4">
-                <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-ink-muted uppercase">
-                  Not settled by the sources
-                </p>
+                <p className="text-sm font-semibold text-ink">Not settled by the sources</p>
                 <p className="mt-1.5 text-[0.9375rem] text-ink-soft">{answer.uncertainty}</p>
               </div>
             )}
-            <button
-              type="button"
-              onClick={copy}
-              className="mt-6 inline-flex h-9 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-semibold text-ink transition-colors hover:border-ink"
-            >
-              {copied ? (
-                <Check aria-hidden="true" className="size-4" />
-              ) : (
-                <Copy aria-hidden="true" className="size-4" />
-              )}
-              {copied ? "Copied" : "Copy answer with sources"}
-            </button>
+            <Button type="button" variant="outline" size="sm" onClick={copy} className="mt-6">
+              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              <span aria-live="polite">
+                {copied ? "Copied with sources" : "Copy answer with sources"}
+              </span>
+            </Button>
           </div>
         }
         sources={<SourceList entry={entry} passages={answer.passages} highlighted={highlighted} />}
@@ -178,8 +170,9 @@ export function PassagesAnswer({
         <StateLabel tone="text" icon={Quote}>
           Matching passages · not AI-written
         </StateLabel>
-        <span className="text-xs text-ink-muted">
-          {PASSAGES_REASON_TEXT[answer.reason]} These are the closest passages, word for word.
+        <span className="text-[0.8125rem] text-ink-muted">
+          {PASSAGES_REASON_TEXT[answer.reason]} These are the closest passages, word for word, from{" "}
+          {summarizeSources(answer.passages)}.
         </span>
       </div>
       <Layout
@@ -250,7 +243,7 @@ export function NoAnswer({
               <button
                 type="button"
                 onClick={() => onAsk(q)}
-                className="rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-left text-sm text-ink transition-colors hover:border-canopy-600 hover:text-canopy-600"
+                className="min-h-9 rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-left text-sm text-ink transition-colors outline-none hover:border-canopy-600 hover:text-canopy-600 focus-visible:ring-2 focus-visible:ring-canopy-600"
               >
                 {q}
               </button>
@@ -259,5 +252,54 @@ export function NoAnswer({
         </ul>
       </div>
     </>
+  );
+}
+
+/**
+ * Shown while an answer is on its way: the shape of the answer and its
+ * sources, so the page does not jump when it arrives. It claims no progress
+ * the client cannot see; the server checks every source in one step.
+ */
+export function PendingAnswer({
+  sourceTotal,
+  compact,
+}: {
+  sourceTotal?: number;
+  compact?: boolean;
+}) {
+  return (
+    <div aria-hidden="true">
+      <p className="inline-flex h-7 items-center gap-2.5 rounded-full bg-cloud px-3 text-xs font-semibold text-ink-soft">
+        <span className="relative h-1 w-10 overflow-hidden rounded-full bg-cloud-strong">
+          <span className="absolute inset-y-0 left-0 w-1/2 rounded-full bg-canopy-600 motion-safe:animate-sweep" />
+        </span>
+        {sourceTotal ? `Checking ${sourceTotal} sources` : "Checking the sources"}
+      </p>
+      <div
+        className={cn(
+          "grid grid-cols-1",
+          compact ? "mt-4 gap-4" : "mt-6 gap-8 lg:grid-cols-12 lg:gap-12",
+        )}
+      >
+        <div className={cn("space-y-3", !compact && "lg:col-span-7")}>
+          {["w-full", "w-[94%]", "w-[86%]", "w-2/3"].map((width) => (
+            <span
+              key={width}
+              className={cn("block h-3.5 rounded-full bg-cloud motion-safe:animate-pulse", width)}
+            />
+          ))}
+        </div>
+        {!compact && (
+          <div className="space-y-2.5 lg:col-span-5">
+            {[0, 1].map((i) => (
+              <span
+                key={i}
+                className="block h-[4.75rem] rounded-2xl border border-line bg-white motion-safe:animate-pulse"
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

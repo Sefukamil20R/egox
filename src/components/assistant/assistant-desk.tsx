@@ -1,33 +1,58 @@
 "use client";
 
-import { BookOpenText, CircleAlert, FileText, FolderTree, RotateCcw, Sprout } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpenText,
+  CircleAlert,
+  FileText,
+  FolderTree,
+  RotateCcw,
+  Sprout,
+} from "lucide-react";
 import { useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import type { AssistantInfo } from "@/domain/assistant";
-import { GeneratedAnswer, NoAnswer, PassagesAnswer } from "./answer-views";
+import { cn } from "@/lib/utils";
+import { GeneratedAnswer, NoAnswer, PassagesAnswer, PendingAnswer } from "./answer-views";
 import { Composer } from "./composer";
-import { EXAMPLE_QUESTIONS, takeHandover, useAssistantThread } from "./thread";
+import { EXAMPLE_GROUPS, EXAMPLE_QUESTIONS, takeHandover, useAssistantThread } from "./thread";
 
 /**
  * The assistant page's interactive part. The conversation lives only in this
  * component's state: it is not saved anywhere and disappears on reload.
+ *
+ * Before the first question the page is a hero: the question box, and example
+ * questions grouped by what answers them. Once a question is asked the hero
+ * folds into a slim bar and the conversation takes the page.
  */
-export function AssistantDesk({ info }: { info: AssistantInfo }) {
+export function AssistantDesk({ info, requested }: { info: AssistantInfo; requested?: string }) {
   const { entries, setEntries, busy, announcement, submit, retry } = useAssistantThread();
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const started = entries.length > 0;
 
-  // A conversation continued from the floating panel, if any (read once, then cleared).
+  // A conversation continued from the floating panel, if any (read once, then
+  // cleared). Otherwise an example question linked from elsewhere on the site
+  // (?q=) is asked once; any other text in the link is ignored.
+  const opened = useRef(false);
   useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
     const handed = takeHandover();
-    if (handed.length > 0) setEntries(handed);
-  }, [setEntries]);
+    if (handed.length > 0) {
+      setEntries(handed);
+      return;
+    }
+    if (requested && (EXAMPLE_QUESTIONS as readonly string[]).includes(requested)) {
+      window.history.replaceState(null, "", "/assistant");
+      submit(requested);
+    }
+  }, [requested, setEntries, submit]);
 
   const lastId = entries.at(-1)?.id;
   const lastStatus = entries.at(-1)?.status;
 
   // Bring the newest question to the top when it is asked and again when its
-  // answer arrives: the hero shrinks on the first question, and the answer
-  // changes the page height, so one scroll is not enough.
+  // answer arrives: the answer changes the page height, so one scroll is not enough.
   useEffect(() => {
     if (!lastId) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -52,54 +77,87 @@ export function AssistantDesk({ info }: { info: AssistantInfo }) {
   return (
     <>
       <header className="on-dark relative overflow-hidden canopy-backdrop text-white">
-        <div className="page-container flex flex-col items-center pt-16 pb-14 text-center md:pt-24 md:pb-20">
-          <p className="eyebrow text-lime">Climate assistant</p>
-          <h1 className="mt-6 animate-rise font-display text-display-lg font-semibold text-balance md:text-display-xl">
-            <span className="block">Ask the record.</span>
-            <span className="block text-lime">Every answer shows its sources.</span>
-          </h1>
-          <p className="mt-7 max-w-2xl text-lede text-mint">
-            Answers come only from E-GOX&apos;s live project and tree records, its own guides and a
-            short list of reviewed publications. When they don&apos;t cover a question, the
-            assistant says so.
-          </p>
-          {!started && (
-            <div className="mt-10 w-full max-w-2xl animate-rise text-left [animation-delay:120ms]">
-              <Composer
-                id="question"
-                tone="dark"
-                busy={busy}
-                onAsk={submit}
-                notice={notice}
-                ref={composerRef}
-              />
-              <ul
-                className="mt-6 flex flex-wrap justify-center gap-2"
-                aria-label="Example questions"
-              >
-                {EXAMPLE_QUESTIONS.map((q) => (
-                  <li key={q}>
-                    <button
-                      type="button"
-                      onClick={() => submit(q)}
-                      className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-sm text-mint transition-colors hover:border-white/30 hover:text-white"
-                    >
-                      {q}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+        {started ? (
+          <div className="page-container flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 pt-8 pb-6 md:pt-10">
+            <h1 className="font-display text-display-sm font-semibold">Ask the record.</h1>
+            <p className="text-sm text-mint">
+              Answers come only from the sources below, and say so when they don&apos;t cover a
+              question.
+            </p>
+          </div>
+        ) : (
+          <div className="page-container grid grid-cols-1 gap-12 pt-14 pb-14 md:pt-20 md:pb-20 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-7">
+              <h1 className="animate-rise font-display text-display-lg font-semibold text-balance md:text-display-xl">
+                Ask the record.
+              </h1>
+              <p className="mt-6 max-w-xl text-lede text-mint">
+                Questions about projects, trees and the climate behind them, answered from
+                E-GOX&apos;s records, its own guides and a short list of reviewed publications.
+                Every answer shows its sources, and says so when they don&apos;t cover a question.
+              </p>
+              <div className="mt-9 animate-rise [animation-delay:120ms]">
+                <Composer
+                  id="question"
+                  tone="dark"
+                  busy={busy}
+                  onAsk={submit}
+                  notice={notice}
+                  ref={composerRef}
+                />
+              </div>
             </div>
-          )}
-        </div>
+            <nav
+              aria-label="Example questions"
+              className="animate-rise [animation-delay:200ms] lg:col-span-5 lg:pt-3"
+            >
+              <p className="text-sm font-semibold text-white">Questions it can answer</p>
+              <div className="mt-5 space-y-7">
+                {EXAMPLE_GROUPS.map((group) => (
+                  <section key={group.title} aria-labelledby={`examples-${group.title}`}>
+                    <h2
+                      id={`examples-${group.title}`}
+                      className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-2 text-sm"
+                    >
+                      <span className="font-semibold text-lime">{group.title}</span>
+                      <span className="text-xs text-mint-muted">{group.hint}</span>
+                    </h2>
+                    <ul>
+                      {group.questions.map((q) => (
+                        <li key={q} className="border-b border-white/[0.06]">
+                          <button
+                            type="button"
+                            onClick={() => submit(q)}
+                            className="group flex min-h-12 w-full items-center justify-between gap-4 py-2.5 text-left text-[0.9375rem] text-white/90 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-950"
+                          >
+                            {q}
+                            <ArrowRight
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-mint-muted transition-[color,transform] duration-200 group-hover:text-lime motion-safe:group-hover:translate-x-0.5"
+                            />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </nav>
+          </div>
+        )}
         <div className="border-t border-white/[0.08]">
-          <dl className="page-container grid grid-cols-2 gap-y-5 py-6 md:grid-cols-[repeat(4,auto)_1fr] md:items-center md:gap-x-10">
+          <dl
+            className={cn(
+              "page-container grid grid-cols-2 gap-y-4 md:grid-cols-[repeat(4,auto)_1fr] md:items-center md:gap-x-10",
+              started ? "py-4" : "py-6",
+            )}
+          >
             {strip.map(({ icon: Icon, value, label }) => (
               <div key={label} className="flex items-center gap-3">
                 <Icon aria-hidden="true" className="size-4 text-lime" />
                 <dt className="sr-only">{label}</dt>
                 <dd className="text-sm text-mint">
-                  <span className="font-display text-xl font-semibold text-white">{value}</span>{" "}
+                  <span className="font-display text-lg font-semibold text-white">{value}</span>{" "}
                   {label}
                 </dd>
               </div>
@@ -108,8 +166,8 @@ export function AssistantDesk({ info }: { info: AssistantInfo }) {
               <dt className="sr-only">How answers are written</dt>
               <dd>
                 {info.provider
-                  ? `${sourceTotal} sources · answers written by ${info.provider.name} (${info.provider.model})`
-                  : `${sourceTotal} sources · AI writing is off, so you'll see matching passages`}
+                  ? `${sourceTotal} sources, answers written by ${info.provider.name} (${info.provider.model})`
+                  : `${sourceTotal} sources. AI writing is off, so you'll see matching passages`}
               </dd>
             </div>
           </dl>
@@ -123,44 +181,45 @@ export function AssistantDesk({ info }: { info: AssistantInfo }) {
       {started && (
         <section
           aria-label="Questions and answers"
-          className="min-h-[calc(100dvh-4.5rem)] bg-white pt-12 pb-10 [overflow-anchor:none] md:pt-16"
+          className="min-h-[calc(100dvh-4.5rem)] bg-white pt-10 pb-10 [overflow-anchor:none] md:pt-14"
         >
           <div className="page-container">
-            <ol className="space-y-14 md:space-y-20">
-              {entries.map((entry, i) => (
-                <li key={entry.id} id={entry.id} className="scroll-mt-24">
+            <ol className="space-y-16 md:space-y-20">
+              {entries.map((entry) => (
+                <li key={entry.id} id={entry.id} className="scroll-mt-24 motion-safe:animate-rise">
                   <article aria-labelledby={`${entry.id}-question`}>
-                    <p className="font-mono text-xs text-ink-muted">
-                      Question {String(i + 1).padStart(2, "0")}
-                    </p>
                     <h2
                       id={`${entry.id}-question`}
-                      className="mt-2 max-w-4xl font-display text-[1.625rem] leading-tight font-semibold text-balance text-ink md:text-[2rem]"
+                      className="max-w-4xl font-display text-[1.625rem] leading-tight font-semibold text-balance text-ink md:text-[2rem]"
                     >
                       {entry.question}
                     </h2>
-                    <div className="mt-6 border-t border-line pt-6">
-                      {entry.status === "pending" && (
-                        <div className="flex items-center gap-3 text-sm text-ink-soft">
-                          <span className="relative h-1 w-24 overflow-hidden rounded-full bg-cloud-strong">
-                            <span className="absolute inset-y-0 left-0 w-1/3 animate-sweep rounded-full bg-canopy-600 motion-reduce:animate-none" />
-                          </span>
-                          Checking {sourceTotal} sources…
-                        </div>
-                      )}
+                    <div className="mt-5 border-t border-line pt-6">
+                      {entry.status === "pending" && <PendingAnswer sourceTotal={sourceTotal} />}
                       {entry.status === "error" && (
-                        <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-status-paused-soft px-5 py-4 text-sm text-ink">
-                          <CircleAlert aria-hidden="true" className="size-5 text-status-paused" />
-                          <p className="flex-1">{entry.error}</p>
-                          <button
+                        <div
+                          role="alert"
+                          className="flex flex-col gap-4 rounded-2xl border border-status-paused/25 bg-status-paused-soft px-5 py-4 sm:flex-row sm:items-center"
+                        >
+                          <CircleAlert
+                            aria-hidden="true"
+                            className="size-5 shrink-0 text-status-paused"
+                          />
+                          <div className="flex-1">
+                            <p className="font-semibold text-ink">No answer this time</p>
+                            <p className="mt-0.5 text-[0.9375rem] text-ink-soft">{entry.error}</p>
+                          </div>
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={() => retry(entry)}
                             disabled={busy}
-                            className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 font-semibold ring-1 ring-line-strong hover:ring-ink disabled:opacity-50"
+                            className="self-start sm:self-center"
                           >
-                            <RotateCcw aria-hidden="true" className="size-4" />
+                            <RotateCcw aria-hidden="true" />
                             Try again
-                          </button>
+                          </Button>
                         </div>
                       )}
                       {entry.answer?.state === "generated" && (

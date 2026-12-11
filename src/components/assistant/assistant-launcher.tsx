@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo";
-import { GeneratedAnswer, NoAnswer, PassagesAnswer } from "./answer-views";
+import { Button } from "@/components/ui/button";
+import { GeneratedAnswer, NoAnswer, PassagesAnswer, PendingAnswer } from "./answer-views";
 import { Composer } from "./composer";
 import { EXAMPLE_QUESTIONS, saveHandover, useAssistantThread } from "./thread";
 
@@ -114,7 +115,7 @@ export function AssistantLauncher() {
             />
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="eyebrow text-[0.6875rem] text-lime">Climate assistant</p>
+                <p className="text-sm font-medium text-lime">Climate assistant</p>
                 <Dialog.Title className="mt-2 font-display text-xl font-semibold">
                   Ask the record.
                 </Dialog.Title>
@@ -141,9 +142,7 @@ export function AssistantLauncher() {
           >
             {entries.length === 0 ? (
               <div>
-                <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-ink-muted uppercase">
-                  Try asking
-                </p>
+                <p className="text-sm font-semibold text-ink">Try asking</p>
                 <ul className="mt-3 space-y-2">
                   {SUGGESTIONS.map((q) => (
                     <li key={q}>
@@ -174,16 +173,12 @@ export function AssistantLauncher() {
                         {entry.question}
                       </h3>
                       <div className="mt-3">
-                        {entry.status === "pending" && (
-                          <div className="flex items-center gap-3 text-sm text-ink-soft">
-                            <span className="relative h-1 w-16 overflow-hidden rounded-full bg-cloud-strong">
-                              <span className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-canopy-600 motion-safe:animate-sweep" />
-                            </span>
-                            Checking the sources…
-                          </div>
-                        )}
+                        {entry.status === "pending" && <PendingAnswer compact />}
                         {entry.status === "error" && (
-                          <div className="rounded-2xl bg-status-paused-soft px-4 py-3 text-sm text-ink">
+                          <div
+                            role="alert"
+                            className="rounded-2xl border border-status-paused/25 bg-status-paused-soft px-4 py-3 text-sm text-ink"
+                          >
                             <p className="flex gap-2">
                               <CircleAlert
                                 aria-hidden="true"
@@ -191,15 +186,17 @@ export function AssistantLauncher() {
                               />
                               {entry.error}
                             </p>
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => retry(entry)}
                               disabled={busy}
-                              className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[0.8125rem] font-semibold ring-1 ring-line-strong hover:ring-ink disabled:opacity-50"
+                              className="mt-3"
                             >
-                              <RotateCcw aria-hidden="true" className="size-3.5" />
+                              <RotateCcw aria-hidden="true" />
                               Try again
-                            </button>
+                            </Button>
                           </div>
                         )}
                         {entry.answer?.state === "generated" && (

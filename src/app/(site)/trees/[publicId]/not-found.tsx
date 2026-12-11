@@ -1,5 +1,7 @@
 import { Search, TreePine } from "lucide-react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import { inputVariants } from "@/components/ui/input";
 
 /** Shown for a tree ID that is malformed or not in the register. */
 export default function TreeNotFound() {
@@ -37,13 +39,10 @@ export default function TreeNotFound() {
             type="search"
             maxLength={80}
             placeholder="EGX-T-…"
-            className="h-12 w-full rounded-full border border-line-strong bg-white pr-4 pl-11 text-[0.9375rem] text-ink focus-visible:border-canopy-600 focus-visible:outline-none"
+            className={inputVariants({ size: "lg", className: "pl-11" })}
           />
         </div>
-        <button
-          type="submit"
-          className="h-12 rounded-full bg-canopy-900 px-6 text-sm font-semibold text-white transition-colors hover:bg-canopy-700"
-        >
+        <button type="submit" className={buttonVariants({ size: "lg" })}>
           Search
         </button>
       </form>

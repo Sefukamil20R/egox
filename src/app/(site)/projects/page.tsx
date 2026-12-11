@@ -3,9 +3,11 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DirectoryResults } from "@/components/projects/directory-results";
+import { PROJECT_STATUS_TONE, StatusDot } from "@/components/ui/status-badge";
+import { todayCalendarDate } from "@/domain/calendar-date";
 import { ProjectFilters } from "@/components/projects/project-filters";
 import { parseDirectoryView, withDirectoryView } from "@/domain/directory-view";
-import { PROJECT_CATEGORIES } from "@/domain/project";
+import { PROJECT_STATUS_INFO, PROJECT_STATUSES } from "@/domain/project";
 import {
   hasActiveFilters,
   parseProjectFilters,
@@ -13,6 +15,7 @@ import {
 } from "@/domain/project-filters";
 import { loadDirectory } from "@/server/directory";
 import { getServerEnv } from "@/server/env";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Projects",
@@ -34,18 +37,58 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
 
   return (
     <>
-      <header className="page-container pt-10 md:pt-14">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="font-display text-display-xl font-semibold text-ink">Projects</h1>
-            <p className="mt-3 max-w-xl text-lede text-ink-soft">
-              Environmental initiatives across Ethiopia, by category, stage and region.
-            </p>
-          </div>
-          <p className="text-sm text-ink-muted md:pb-2">
-            {all.length} projects · {regionTotal} regions · {PROJECT_CATEGORIES.length} categories
+      <header className="page-container grid grid-cols-1 gap-8 pt-10 md:pt-14 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <div className="lg:col-span-7">
+          <h1 className="font-display text-display-xl font-semibold text-ink">Projects</h1>
+          <p className="mt-4 max-w-xl text-lede text-ink-soft">
+            Every project E-GOX records in Ethiopia: what it does, where it is and how far it has
+            got. Search by name or place, or narrow the list by kind of work, stage and region.
           </p>
         </div>
+        <nav aria-labelledby="by-stage" className="lg:col-span-5">
+          <p id="by-stage" className="text-sm text-ink-muted">
+            <span className="font-semibold text-ink">By stage.</span> {all.length} projects in{" "}
+            {regionTotal} regions
+          </p>
+          <ul className="mt-3 grid grid-cols-2 gap-2">
+            {PROJECT_STATUSES.map((status) => {
+              const count = all.filter((project) => project.status === status).length;
+              const active = filters.status === status;
+              const query = projectFiltersToQueryString({
+                ...filters,
+                status: active ? undefined : status,
+              });
+              return (
+                <li key={status}>
+                  <Link
+                    href={`/projects${withDirectoryView(query, view)}` as Route}
+                    scroll={false}
+                    aria-current={active ? "true" : undefined}
+                    title={PROJECT_STATUS_INFO[status].description}
+                    className={
+                      active
+                        ? "flex h-11 items-center gap-2.5 rounded-xl border border-canopy-900 bg-canopy-900 px-3.5 text-sm font-medium text-white"
+                        : "flex h-11 items-center gap-2.5 rounded-xl border border-line px-3.5 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-cloud"
+                    }
+                  >
+                    <StatusDot
+                      tone={PROJECT_STATUS_TONE[status]}
+                      surface={active ? "dark" : "light"}
+                    />
+                    {PROJECT_STATUS_INFO[status].label}
+                    <span
+                      className={
+                        active ? "ml-auto text-mint" : "ml-auto text-ink-muted tabular-nums"
+                      }
+                    >
+                      {count}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </header>
 
       <div className="sticky top-[4.5rem] z-30 mt-8 border-b border-line bg-white/90 backdrop-blur-xl">
@@ -80,6 +123,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
           filterQuery={filterQuery}
           focusRegion={filters.region ?? null}
           mapStyleUrl={getServerEnv().mapStyleUrl}
+          today={todayCalendarDate()}
           emptyState={
             <div className="flex flex-col items-center rounded-card bg-cloud px-6 py-20 text-center">
               <span className="flex size-12 items-center justify-center rounded-2xl bg-white text-ink-muted shadow-soft">
@@ -95,7 +139,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
               <Link
                 href={`/projects${withDirectoryView("", view)}` as Route}
                 scroll={false}
-                className="mt-7 inline-flex h-11 items-center rounded-full bg-canopy-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-canopy-700"
+                className={buttonVariants({ className: "mt-7" })}
               >
                 Clear filters
               </Link>

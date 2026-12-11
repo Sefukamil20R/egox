@@ -46,6 +46,7 @@ test.describe("access", () => {
       "/admin/trees",
       "/admin/trees/new",
       "/admin/trees/EGX-T-W4NZ2A",
+      "/admin/assistant",
     ]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/admin\/login$/);
@@ -154,6 +155,7 @@ test.describe("dashboard", () => {
       "/admin/trees",
       "/admin/trees/new",
       "/admin/trees/EGX-T-7JP2KQ",
+      "/admin/assistant",
     ];
     for (const path of pages) {
       await page.goto(path);
@@ -167,6 +169,26 @@ test.describe("dashboard", () => {
     await expect(page.getByRole("heading", { level: 1, name: /^Visit on / })).toBeVisible();
     await expectNoAxeViolations(page);
     await expectNoHorizontalOverflow(page);
+  });
+
+  test("shows the assistant's state, allowance and knowledge base, never its key", async ({
+    page,
+  }) => {
+    await page
+      .getByRole("link", { name: "Assistant", exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/admin\/assistant$/);
+    await expect(page.getByText("AI answers are off", { exact: true })).toBeVisible();
+    await expect(page.getByText("GEMINI_API_KEY is not set")).toBeVisible();
+    await expect(page.getByRole("meter", { name: "Gemini calls today" })).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+    const documents = page.getByRole("table", { name: "Knowledge base documents" });
+    await expect(documents.locator("tbody tr")).toHaveCount(6);
+    await expect(documents).toContainText("Food and Agriculture Organization");
   });
 
   test("filters the record lists", async ({ page }) => {

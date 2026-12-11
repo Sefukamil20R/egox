@@ -54,9 +54,14 @@ export async function loadTreeDirectory(filters: TreeFilters) {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const facets: TreeFacets = { status, region, project };
+  // Condition of every tree, whatever the filters: the directory's overview.
+  const conditionTotals = Object.fromEntries(
+    TREE_STATUSES.map((key) => [key, all.filter((tree) => tree.status === key).length]),
+  ) as Record<TreeStatus, number>;
   return {
     results,
     total: all.length,
+    conditionTotals,
     speciesCount: new Set(all.map((t) => t.species)).size,
     facets,
   };

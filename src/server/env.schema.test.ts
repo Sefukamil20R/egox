@@ -18,7 +18,11 @@ describe("parseEnv", () => {
     const env = parseEnv({ NODE_ENV: "development" });
 
     expect(env.appBaseUrl).toEqual({ origin: DEV_DEFAULT_BASE_URL, source: "development-default" });
-    expect(env.database).toEqual({ url: DEFAULT_DATABASE_URL, authToken: undefined });
+    expect(env.database).toEqual({
+      url: DEFAULT_DATABASE_URL,
+      authToken: undefined,
+      hostedUrlIgnored: false,
+    });
     expect(env.admin).toEqual({ enabled: false, reason: "ADMIN_PASSCODE is not set" });
     expect(env.gemini).toEqual({ configured: false, reason: "GEMINI_API_KEY is not set" });
     expect(env.trustProxy).toBe(false);
@@ -39,6 +43,49 @@ describe("parseEnv", () => {
     expect(env.database.url).toBe(DEFAULT_DATABASE_URL);
     expect(env.admin.enabled).toBe(false);
     expect(env.trustProxy).toBe(false);
+  });
+
+  describe("hosted database guard", () => {
+    const HOSTED = { DATABASE_URL: "libsql://egox-example.turso.io", DATABASE_AUTH_TOKEN: "token" };
+
+    it("uses the local file outside production, leaving hosted credentials unused", () => {
+      for (const NODE_ENV of ["development", "test"]) {
+        const env = parseEnv({ NODE_ENV, ...HOSTED });
+        expect(env.database).toEqual({
+          url: DEFAULT_DATABASE_URL,
+          authToken: undefined,
+          hostedUrlIgnored: true,
+        });
+        expect(describeEnv(env).join("\n")).toContain("not used outside production");
+      }
+    });
+
+    it("connects to a hosted database outside production only on explicit opt-in", () => {
+      const env = parseEnv({ NODE_ENV: "development", ALLOW_REMOTE_DATABASE: "true", ...HOSTED });
+      expect(env.database).toEqual({
+        url: HOSTED.DATABASE_URL,
+        authToken: "token",
+        hostedUrlIgnored: false,
+      });
+    });
+
+    it("uses DATABASE_URL as given in production", () => {
+      const env = parseEnv({ NODE_ENV: "production", ...HOSTED });
+      expect(env.database.url).toBe(HOSTED.DATABASE_URL);
+      expect(env.database.authToken).toBe("token");
+      expect(describeEnv(env).join("\n")).toContain("Database: hosted libSQL");
+    });
+
+    it("keeps an explicit local file in every environment", () => {
+      const env = parseEnv({ NODE_ENV: "development", DATABASE_URL: "file:./data/other.db" });
+      expect(env.database.url).toBe("file:./data/other.db");
+    });
+
+    it("rejects an opt-in value that is not true or false", () => {
+      expect(() => parseEnv({ NODE_ENV: "development", ALLOW_REMOTE_DATABASE: "yes" })).toThrow(
+        EnvValidationError,
+      );
+    });
   });
 
   describe("APP_BASE_URL", () => {
@@ -170,7 +217,7 @@ describe("assistant settings", () => {
     const lines = describeEnv(
       parseEnv({ GEMINI_API_KEY: "AIza-secret-key", GEMINI_MODEL: RECOMMENDED_GEMINI_MODEL }),
     ).join("\n");
-    expect(lines).toContain("Gemini (gemini-2.5-flash-lite)");
+    expect(lines).toContain("Gemini (gemini-3.5-flash-lite)");
     expect(lines).toContain("keep below the limits in Google AI Studio");
     expect(lines).toContain("TRUST_PROXY=false");
     expect(lines).not.toContain("AIza-secret-key");

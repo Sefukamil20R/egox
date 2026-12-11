@@ -129,7 +129,7 @@ export default async function AdminProjectPage({
                       className="flex min-w-0 flex-1 flex-col rounded-md"
                     >
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-ink hover:underline">
+                        <span className="text-sm font-semibold text-ink italic hover:underline">
                           {tree.species}
                         </span>
                         <TreeStatusBadge status={tree.status} size="sm" />

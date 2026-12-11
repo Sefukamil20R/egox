@@ -30,7 +30,6 @@ export default async function AdminTreesPage({ searchParams }: PageProps<"/admin
   return (
     <>
       <AdminPageHeader
-        eyebrow="Records"
         title="Trees"
         description="Record monitoring visits, correct statuses and keep tree details current. Each tree's public profile and QR code update straight away."
         actions={
@@ -90,7 +89,7 @@ export default async function AdminTreesPage({ searchParams }: PageProps<"/admin
                     <th scope="row" className="font-normal md:px-5 md:py-4">
                       <Link
                         href={`/admin/trees/${tree.publicId}`}
-                        className="font-semibold text-ink after:absolute after:inset-0 hover:underline focus-visible:outline-none"
+                        className="font-semibold text-ink italic after:absolute after:inset-0 hover:underline focus-visible:outline-none"
                       >
                         {tree.species}
                       </Link>

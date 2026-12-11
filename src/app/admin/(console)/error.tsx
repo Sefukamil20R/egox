@@ -18,7 +18,7 @@ export default function AdminError({
   }, [error]);
   return (
     <section role="alert" className="admin-container flex flex-1 flex-col justify-center py-20">
-      <p className="eyebrow text-status-lost">Something went wrong</p>
+      <p className="text-sm font-medium text-status-lost">Something went wrong</p>
       <h1 className="mt-3 font-display text-display-md font-semibold text-ink">
         This page could not be loaded.
       </h1>

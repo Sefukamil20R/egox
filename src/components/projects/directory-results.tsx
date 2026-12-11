@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, List, LocateFixed, Map as MapIcon } from "lucide-react";
+import { ArrowUpRight, List, LocateFixed, Map as MapIcon, MapPin } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,9 +12,8 @@ import { ProjectLocator } from "@/components/geo/project-locator";
 import { ProjectCard } from "@/components/projects/project-card";
 import { CategoryLabel } from "@/components/ui/category-label";
 import { ProjectStatusBadge } from "@/components/ui/status-badge";
-import { formatCalendarDate } from "@/domain/calendar-date";
 import { type DirectoryView, directoryHref } from "@/domain/directory-view";
-import { treeCountLabel } from "@/domain/project-copy";
+import { projectStartLabel, treeCountLabel } from "@/domain/project-copy";
 import type { ProjectSummary } from "@/domain/records";
 import { cn } from "@/lib/utils";
 import { projectHref } from "./links";
@@ -30,6 +29,7 @@ export function DirectoryResults({
   filterQuery,
   focusRegion = null,
   mapStyleUrl,
+  today,
   emptyState,
 }: {
   projects: ProjectSummary[];
@@ -39,6 +39,8 @@ export function DirectoryResults({
   /** The region filter, highlighted on the map. */
   focusRegion?: string | null;
   mapStyleUrl: string;
+  /** Today's calendar date, so start dates read as past or upcoming. */
+  today: string;
   emptyState: React.ReactNode;
 }) {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
@@ -113,10 +115,15 @@ export function DirectoryResults({
           aria-label="Projects on the map"
           className="hidden min-h-0 flex-col border-r border-line bg-white lg:flex"
         >
-          <p className="border-b border-line px-5 py-3 text-sm text-ink-muted">
-            <strong className="font-semibold text-ink">{projects.length}</strong>{" "}
-            {projects.length === 1 ? "project" : "projects"}
-          </p>
+          <div className="border-b border-line px-5 py-3.5">
+            <p className="text-sm text-ink-muted">
+              <strong className="font-semibold text-ink">{projects.length}</strong>{" "}
+              {projects.length === 1 ? "project" : "projects"}
+            </p>
+            <p className="mt-0.5 text-[0.8125rem] text-ink-muted">
+              Choose a name to find it on the map.
+            </p>
+          </div>
           <ul className="flex-1 space-y-1 overflow-y-auto p-2">
             {projects.map((project) => (
               <li
@@ -161,6 +168,7 @@ export function DirectoryResults({
               active={project.slug === visibleSelected || project.slug === hoveredSlug}
               onLocate={() => setSelectedSlug(project.slug)}
               onHover={setHoveredSlug}
+              today={today}
             />
           </motion.li>
         ))}
@@ -185,18 +193,21 @@ function ProjectRow({
   active,
   onLocate,
   onHover,
+  today,
 }: {
   project: ProjectSummary;
   active: boolean;
   onLocate: () => void;
   onHover: (slug: string | null) => void;
+  today: string;
 }) {
+  const start = projectStartLabel(project, today);
   return (
     <article
       onMouseEnter={() => onHover(project.slug)}
       onMouseLeave={() => onHover(null)}
       className={cn(
-        "group relative grid gap-4 rounded-card p-3 transition-colors duration-200 sm:grid-cols-[11rem_1fr] sm:gap-6 sm:p-4",
+        "group relative grid grid-cols-[5.5rem_1fr] gap-4 rounded-card p-2.5 transition-colors duration-200 sm:grid-cols-[11rem_1fr] sm:gap-6 sm:p-4",
         active ? "bg-cloud" : "hover:bg-cloud",
         "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-canopy-600",
       )}
@@ -212,10 +223,9 @@ function ProjectRow({
         location={project}
         status={project.status}
         zoom={3.6}
-        caption={project.locality}
-        className="aspect-[16/10] rounded-2xl sm:aspect-auto sm:h-full sm:min-h-32"
+        className="aspect-square self-start rounded-xl sm:aspect-auto sm:h-full sm:min-h-32 sm:self-stretch sm:rounded-2xl"
       />
-      <div className="flex min-w-0 flex-col py-1">
+      <div className="flex min-w-0 flex-col sm:py-1">
         <div className="flex items-start justify-between gap-4">
           <p className="kicker text-ink-muted">
             <CategoryLabel category={project.category} withIcon={false} className="text-inherit" />
@@ -227,7 +237,7 @@ function ProjectRow({
             className="size-4 shrink-0 text-ink-muted transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
           />
         </div>
-        <h3 className="mt-1.5 font-display text-[1.375rem] leading-[1.15] font-semibold tracking-tight text-ink">
+        <h3 className="mt-1 font-display text-[1.1875rem] leading-[1.15] font-semibold tracking-tight text-ink sm:mt-1.5 sm:text-[1.375rem]">
           <Link
             href={projectHref(project.slug)}
             className="after:absolute after:inset-0 focus-visible:outline-none"
@@ -235,14 +245,18 @@ function ProjectRow({
             {project.name}
           </Link>
         </h3>
-        <p className="mt-2 line-clamp-2 text-[0.9375rem] leading-relaxed text-ink-soft">
+        <p className="mt-1.5 flex items-start gap-1.5 text-[0.8125rem] text-ink-muted">
+          <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          {project.locality}
+        </p>
+        <p className="mt-2 hidden text-[0.9375rem] leading-relaxed text-ink-soft sm:line-clamp-2">
           {project.summary}
         </p>
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-3.5">
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-3">
           <ProjectStatusBadge status={project.status} size="sm" />
           <span className="text-[0.8125rem] text-ink-muted">
             {treeCountLabel(project, project.treeCount)}
-            {project.startDate && <> · since {formatCalendarDate(project.startDate, "month")}</>}
+            {start && <>, {start}</>}
           </span>
           <button
             type="button"
@@ -280,8 +294,15 @@ function CompactRow({
       )}
     >
       <button type="button" onClick={onLocate} className="block w-full text-left">
-        <span className="block kicker text-ink-muted">{project.region}</span>
+        <span className="block kicker text-ink-muted">
+          <CategoryLabel category={project.category} withIcon={false} className="text-inherit" />
+          <span aria-hidden="true"> · </span>
+          {project.region}
+        </span>
         <span className="mt-0.5 block leading-snug font-semibold text-ink">{project.name}</span>
+        <span className="mt-1 block truncate text-[0.8125rem] text-ink-muted">
+          {project.locality}
+        </span>
       </button>
       <div className="mt-2 flex items-center justify-between gap-3">
         <ProjectStatusBadge status={project.status} size="sm" />
@@ -289,7 +310,7 @@ function CompactRow({
           href={projectHref(project.slug)}
           className="text-xs font-semibold text-canopy-600 hover:text-canopy-900"
         >
-          Open<span className="sr-only"> {project.name}</span>
+          View project<span className="sr-only">: {project.name}</span>
         </Link>
       </div>
     </div>
