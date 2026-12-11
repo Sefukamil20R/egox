@@ -202,6 +202,47 @@ test.describe("dashboard", () => {
     await expect(page.getByText(/^\d+ trees$/)).toBeVisible();
   });
 
+  test("keeps a new project as a draft until it is published, with its trees", async ({
+    page,
+  }, testInfo) => {
+    const name = `Gondar Draft Nursery ${runLabel(testInfo.project.name)}`;
+    await page.goto("/admin/projects/new");
+    const form = page.getByRole("form", { name: "New project" });
+    await form.getByLabel("Name").fill(name);
+    await form
+      .getByLabel("Summary")
+      .fill("A nursery raising native seedlings for the Gondar area.");
+    await form
+      .getByLabel("Description")
+      .fill(
+        "A community nursery raises native seedlings for school and roadside planting near Gondar.",
+      );
+    await choose(form, "Category", "Reforestation");
+    await choose(form, "Region", "Amhara");
+    await form.getByLabel("Locality").fill("Gondar");
+    await form.getByLabel("Latitude").fill("12.6");
+    await form.getByLabel("Longitude").fill("37.47");
+    await form.getByLabel("Keep as a draft").check();
+    await form.getByRole("button", { name: "Create project" }).click();
+    await expect(page).toHaveURL(/\/admin\/projects\/gondar-draft-nursery-[a-z0-9]+\?created=1$/);
+    const slug = new URL(page.url()).pathname.split("/").pop()!;
+    await expect(page.getByText("Draft: not on the public site")).toBeVisible();
+
+    // Not on the public site: no page, not in the directory, not in the sitemap.
+    expect((await page.request.get(`/projects/${slug}`)).status()).toBe(404);
+    expect(await (await page.request.get("/projects")).text()).not.toContain(name);
+    expect(await (await page.request.get("/sitemap.xml")).text()).not.toContain(slug);
+
+    const visibility = page.getByRole("form", { name: "Project visibility" });
+    await visibility.getByRole("button", { name: "Publish project" }).click();
+    await expect(visibility.getByRole("button", { name: "Move to draft" })).toBeVisible();
+    expect((await page.request.get(`/projects/${slug}`)).status()).toBe(200);
+
+    await visibility.getByRole("button", { name: "Move to draft" }).click();
+    await expect(visibility.getByRole("button", { name: "Publish project" })).toBeVisible();
+    expect((await page.request.get(`/projects/${slug}`)).status()).toBe(404);
+  });
+
   test("creates a project, checks its location on the server and moves it through its lifecycle", async ({
     page,
   }, testInfo) => {

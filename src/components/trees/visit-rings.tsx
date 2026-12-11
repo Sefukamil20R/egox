@@ -25,6 +25,7 @@ export function VisitRings({
   delay = 0,
   className,
   label,
+  weight,
 }: {
   rings: VisitRing[];
   seed: number;
@@ -38,6 +39,8 @@ export function VisitRings({
   className?: string;
   /** Accessible summary of the rings. */
   label: string;
+  /** Ring stroke in view-box units; defaults suit the small mark (7) or the large figure (2.4). */
+  weight?: number;
 }) {
   const reduce = useReducedMotion();
   const captionId = useId();
@@ -46,7 +49,7 @@ export function VisitRings({
   const shown = active ?? latest;
   const colors = surface === "dark" ? TREE_STATUS_COLOR_DARK : TREE_STATUS_COLOR;
   const small = !interactive;
-  const stroke = small ? 7 : 2.4;
+  const stroke = weight ?? (small ? 7 : 2.4);
   const play = animate && !reduce;
 
   const pick = (clientX: number, clientY: number, box: DOMRect) => {
@@ -110,7 +113,7 @@ export function VisitRings({
       <circle
         cx={C}
         cy={C}
-        r={small ? 9 : PITH * R * 0.32}
+        r={small && !weight ? 9 : PITH * R * 0.32}
         className={surface === "dark" ? "fill-lime" : "fill-canopy-900"}
       />
     </svg>

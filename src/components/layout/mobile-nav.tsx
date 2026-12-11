@@ -51,15 +51,24 @@ export function MobileNav({ tone }: { tone: "light" | "dark" }) {
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "-mr-1 flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
+          "-mr-1 flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-[background-color,scale] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-lime active:scale-95",
           dark ? "bg-white/[0.08] text-white" : "bg-cloud text-ink",
         )}
       >
-        {open ? (
-          <X aria-hidden="true" className="size-4" />
-        ) : (
-          <Menu aria-hidden="true" className="size-4" />
-        )}
+        <span aria-hidden="true" className="relative size-4">
+          <Menu
+            className={cn(
+              "absolute inset-0 size-4 transition-[opacity,rotate,scale] duration-300 ease-[var(--ease-out-soft)]",
+              open ? "scale-50 rotate-90 opacity-0" : "opacity-100",
+            )}
+          />
+          <X
+            className={cn(
+              "absolute inset-0 size-4 transition-[opacity,rotate,scale] duration-300 ease-[var(--ease-out-soft)]",
+              open ? "opacity-100" : "scale-50 -rotate-90 opacity-0",
+            )}
+          />
+        </span>
         {open ? "Close" : "Menu"}
       </button>
 
@@ -68,7 +77,7 @@ export function MobileNav({ tone }: { tone: "light" | "dark" }) {
         aria-label="Main"
         hidden={!open}
         className={cn(
-          "absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] animate-in overflow-y-auto duration-200 fade-in slide-in-from-top-2",
+          "absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] animate-in overflow-y-auto duration-300 ease-[var(--ease-out-soft)] fade-in slide-in-from-top-3",
           dark ? "bg-canopy-950" : "bg-white",
         )}
       >

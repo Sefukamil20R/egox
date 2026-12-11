@@ -13,6 +13,7 @@ import {
   type BoundAction,
   FormResult,
   SelectField,
+  DraftCheckbox,
   SubmitButton,
   TextAreaField,
   TextField,
@@ -112,6 +113,7 @@ export function ProjectForm({ action, project }: { action: BoundAction; project?
               </div>
             </fieldset>
 
+            {!project && <DraftCheckbox defaultChecked={value("draft", "") === "on"} />}
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
               <SubmitButton pendingLabel={project ? "Saving" : "Creating"}>
                 {project ? "Save details" : "Create project"}

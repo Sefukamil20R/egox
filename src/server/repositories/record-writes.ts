@@ -126,13 +126,13 @@ async function uniqueSlug(tx: Tx, name: string): Promise<string> {
 
 /* ---------------------------------------------------------------- Projects */
 
-export async function createProject(db: Database, input: ProjectInput) {
+export async function createProject(db: Database, input: ProjectInput, published = true) {
   return db.transaction(async (tx) => {
     const slug = await uniqueSlug(tx, input.name);
     const { status, ...details } = input;
     const [row] = await tx
       .insert(projects)
-      .values({ ...projectColumns(details), status, slug })
+      .values({ ...projectColumns(details), status, slug, published })
       .returning({ id: projects.id, slug: projects.slug });
     if (!row) throw new Error("Project was not created");
     await logStatus(tx, {
@@ -195,7 +195,12 @@ export async function setProjectStatus(
 
 const PUBLIC_ID_ATTEMPTS = 5;
 
-export async function createTree(db: Database, input: TreeInput, today = todayCalendarDate()) {
+export async function createTree(
+  db: Database,
+  input: TreeInput,
+  today = todayCalendarDate(),
+  published = true,
+) {
   const problem = plantingDateProblem(input.plantedOn, null, today);
   if (problem) throw new RecordRuleError("plantedOn", problem);
   return db.transaction(async (tx) => {
@@ -213,7 +218,7 @@ export async function createTree(db: Database, input: TreeInput, today = todayCa
       }
       const [row] = await tx
         .insert(trees)
-        .values({ ...treeColumns(details), status, publicId })
+        .values({ ...treeColumns(details), status, publicId, published })
         .returning({ id: trees.id, publicId: trees.publicId });
       if (!row) throw new Error("Tree was not created");
       await logStatus(tx, {
@@ -513,5 +518,29 @@ export async function deleteMonitoringVisit(db: Database, publicId: string, visi
     }
     await logEdit(tx, "tree", tree.id, ["visit.removed"]);
     return { observedOn: visit.observedOn, from: tree.status, to: settled.status };
+  });
+}
+
+/* -------------------------------------------------------------- Visibility */
+
+/** Publishes a project or returns it to draft; the change is kept in its edit history. */
+export async function setProjectPublished(db: Database, slug: string, published: boolean) {
+  return db.transaction(async (tx) => {
+    const current = await tx.query.projects.findFirst({ where: eq(projects.slug, slug) });
+    if (!current) throw new RecordNotFoundError("Record");
+    if (current.published === published) return;
+    await tx.update(projects).set({ published }).where(eq(projects.id, current.id));
+    await logEdit(tx, "project", current.id, ["published"]);
+  });
+}
+
+/** Publishes a tree or returns it to draft; the change is kept in its edit history. */
+export async function setTreePublished(db: Database, publicId: string, published: boolean) {
+  return db.transaction(async (tx) => {
+    const current = await tx.query.trees.findFirst({ where: eq(trees.publicId, publicId) });
+    if (!current) throw new RecordNotFoundError("Record");
+    if (current.published === published) return;
+    await tx.update(trees).set({ published }).where(eq(trees.id, current.id));
+    await logEdit(tx, "tree", current.id, ["published"]);
   });
 }

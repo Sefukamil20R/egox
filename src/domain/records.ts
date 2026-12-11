@@ -22,6 +22,8 @@ export type Project = {
   longitude: number;
   startDate: string | null;
   endDate: string | null;
+  /** False while the record is a draft, visible only in the dashboard. */
+  published: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -41,6 +43,8 @@ export type Tree = {
   longitude: number;
   contributorName: string;
   status: TreeStatus;
+  /** False while the record is a draft, visible only in the dashboard. */
+  published: boolean;
   createdAt: string;
   updatedAt: string;
 };

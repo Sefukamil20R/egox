@@ -20,14 +20,23 @@ test.describe("home page", () => {
     const marker = markers.getByRole("button", { name: /Lake Tana Shoreline Buffer/ });
     await marker.click();
     await expect(marker).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("link", { name: "Open project" }).click();
+    const card = page.getByRole("article", {
+      name: "Lake Tana Shoreline Buffer, selected on the map",
+    });
+    await expect(card).toContainText("Southern shore near Bahir Dar");
+    await card.getByRole("button", { name: "Close project card" }).click();
+    await expect(card).toBeHidden();
+    await expect(marker).toHaveAttribute("aria-pressed", "false");
+    await expect(marker).toBeFocused();
+    await marker.click();
+    await page.getByRole("link", { name: "View project" }).click();
     await expect(page).toHaveURL(/\/projects\/lake-tana-shoreline-buffer$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lake Tana Shoreline Buffer");
   });
 
   test("the tree section shows a scannable tag for its tree", async ({ page }) => {
     await page.goto("/");
-    const section = page.getByRole("region", { name: "Every tree carries its own story." });
+    const section = page.getByRole("region", { name: "Give every tree a record." });
     await expect(
       section.getByRole("img", { name: "QR code that opens the profile of tree EGX-T-W4NZ2A" }),
     ).toBeVisible();
@@ -37,7 +46,7 @@ test.describe("home page", () => {
 
   test("a typed tag ID finds its tree", async ({ page }) => {
     await page.goto("/");
-    const section = page.getByRole("region", { name: "Every tree carries its own story." });
+    const section = page.getByRole("region", { name: "Give every tree a record." });
     await section.getByLabel("Holding a tree tag?").fill("egx-t-w4nz2a");
     await section.getByRole("button", { name: "Find the tree" }).click();
     await expect(page).toHaveURL(/\/trees\?q=egx-t-w4nz2a$/);
@@ -54,11 +63,11 @@ test.describe("home page", () => {
 
   test("the record ledger and the three record layers come from the database", async ({ page }) => {
     await page.goto("/");
-    const hero = page.getByRole("region", { name: "Restoration you can follow." });
+    const hero = page.getByRole("region", { name: "Environmental progress, made visible." });
     await expect(hero.getByText("trees with a QR tag")).toBeVisible();
     await expect(hero).toContainText("11");
     const layers = page
-      .getByRole("region", { name: "Planting is announced. Follow-up rarely is." })
+      .getByRole("region", { name: "Progress you can follow." })
       .getByRole("listitem");
     await expect(layers).toHaveCount(3);
     await expect(layers.nth(0)).toContainText("Sidama Shade-Coffee Agroforestry");
@@ -68,7 +77,7 @@ test.describe("home page", () => {
 
   test("a stage link opens the directory filtered by stage", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: /^1 paused/ }).click();
+    await page.getByRole("link", { name: /^1 paused/i }).click();
     await expect(page).toHaveURL(/\/projects\?status=paused$/);
   });
 
@@ -327,4 +336,24 @@ test.describe("project record", () => {
       await expect(page.getByRole("heading", { name: "This page is off the map." })).toBeVisible();
     });
   }
+});
+
+test.describe("motion", () => {
+  test("sections below the fold rise in once, then let go", async ({ page }) => {
+    await page.goto("/");
+    const featured = page.locator("ul.reveal-stagger").first();
+    await expect(featured).toHaveAttribute("data-inview", "waiting");
+    await featured.scrollIntoViewIfNeeded();
+    await expect(featured).toHaveAttribute("data-inview", /^(in|done)$/);
+    await expect(featured).toHaveAttribute("data-inview", "done", { timeout: 5_000 });
+    await expect(featured.locator("> li").first()).toHaveCSS("opacity", "1");
+  });
+
+  test("with reduced motion nothing is held back", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const featured = page.locator("ul.reveal-stagger").first();
+    await expect(featured).not.toHaveAttribute("data-inview", /./);
+    await expect(featured.locator("> li").first()).toHaveCSS("opacity", "1");
+  });
 });

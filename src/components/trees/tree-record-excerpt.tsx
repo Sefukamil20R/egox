@@ -1,3 +1,4 @@
+import { InView } from "@/components/motion/in-view";
 import { StatusDot, TREE_STATUS_TONE, TreeStatusBadge } from "@/components/ui/status-badge";
 import { formatCalendarDate } from "@/domain/calendar-date";
 import type { TreeProfile } from "@/domain/records";
@@ -49,7 +50,7 @@ export function TreeRecordExcerpt({ tree }: { tree: TreeProfile }) {
 
         <div className="px-6 pt-5 pb-7">
           <h4 className="kicker text-ink-muted">Monitoring</h4>
-          <ol className="mt-4">
+          <InView as="ol" className="reveal-stagger mt-4">
             {latest.map((event, index) => (
               <li
                 key={event.id}
@@ -72,7 +73,7 @@ export function TreeRecordExcerpt({ tree }: { tree: TreeProfile }) {
                 </div>
               </li>
             ))}
-          </ol>
+          </InView>
           {earlier > 0 && (
             <p className="mt-5 border-t border-line pt-4 text-xs text-ink-muted">
               {earlier} earlier {earlier === 1 ? "visit" : "visits"} since planting

@@ -38,7 +38,7 @@ export function TreeHistory({
         return (
           <li
             key={`${entry.kind}-${index}`}
-            className="grid grid-cols-[auto_1fr] gap-x-3.5 px-5 py-4"
+            className="row-accent grid grid-cols-[auto_1fr] gap-x-3.5 px-5 py-4 transition-colors hover:bg-cloud/50"
           >
             <span
               aria-hidden="true"

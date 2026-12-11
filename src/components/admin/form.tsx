@@ -362,3 +362,24 @@ export function AdminForm({
     </form>
   );
 }
+
+/** On a new record: keep it off the public site until it is published. */
+export function DraftCheckbox({ defaultChecked = false }: { defaultChecked?: boolean }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-cloud/60 px-4 py-3.5 transition-colors hover:border-line-strong has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-canopy-600">
+      <input
+        type="checkbox"
+        name="draft"
+        defaultChecked={defaultChecked}
+        className="mt-0.5 size-4 shrink-0 accent-canopy-700"
+      />
+      <span>
+        <span className="block text-[0.9375rem] font-semibold text-ink">Keep as a draft</span>
+        <span className="block text-sm text-ink-muted">
+          Only the dashboard shows it until you publish it. Nothing appears on the public site, the
+          map or in the assistant.
+        </span>
+      </span>
+    </label>
+  );
+}

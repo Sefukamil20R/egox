@@ -20,13 +20,19 @@ import {
   Type,
   Waves,
 } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
+import { HOME_FEATURES } from "@/config/editorial";
+import { TREE_STATUS_INFO } from "@/domain/tree";
+import { getDb } from "@/server/db";
+import { getTreeProfile } from "@/server/repositories/trees";
 import Link from "next/link";
+import { RevealWords } from "@/components/motion/reveal-words";
+import { InView } from "@/components/motion/in-view";
 import { SectionHeading } from "@/components/layout/section-heading";
 import { formatCalendarDate } from "@/domain/calendar-date";
 import { loadKnowledgeDocuments } from "@/server/assistant/knowledge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ProjectStatusBadge } from "@/components/ui/status-badge";
+import { PROJECT_STATUS_COLOR, ProjectStatusBadge } from "@/components/ui/status-badge";
 import { MAP_VIEW_HREF } from "@/config/navigation";
 import { PROJECT_STATUS_INFO, PROJECT_STATUSES } from "@/domain/project";
 
@@ -166,12 +172,25 @@ const credits = [
   {
     term: "Typefaces",
     icon: Type,
-    detail: "Bricolage Grotesque, Geist and Geist Mono, under the SIL Open Font Licence.",
+    detail: "Fraunces, Geist and Geist Mono, under the SIL Open Font Licence.",
   },
 ] as const;
 
-export default function AboutPage() {
+export default async function AboutPage() {
   const knowledge = loadKnowledgeDocuments();
+  // One real record, traced through the chain of records.
+  const tree = await getTreeProfile(await getDb(), HOME_FEATURES.recordTreePublicId);
+  const lastVisit = tree?.events.at(-1);
+  const example: Record<string, string | null> = tree
+    ? {
+        Project: tree.project?.name ?? null,
+        Site: `${tree.locality}, ${tree.region}`,
+        Tree: `${tree.publicId} · ${tree.species}`,
+        "Monitoring visit": lastVisit
+          ? `${formatCalendarDate(lastVisit.observedOn)} · ${TREE_STATUS_INFO[lastVisit.condition].label}`
+          : null,
+      }
+    : {};
   const notes = knowledge.filter((doc) => doc.kind === "note");
   const publications = knowledge.filter((doc) => doc.kind === "publication");
   return (
@@ -211,63 +230,110 @@ export default function AboutPage() {
         </div>
       </header>
 
-      {/* Mission: one statement in large type, and what it commits E-GOX to. */}
+      {/* Mission: the statement on the canopy, beside what it commits E-GOX to. */}
       <section aria-labelledby="mission" className="scroll-mt-28 py-20 md:py-28">
-        <div className="page-container grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
-          <h2
-            id="mission"
-            className="font-display text-display-lg leading-[1.05] font-semibold text-balance text-ink lg:col-span-7"
-          >
-            A planting day is announced, then the trail goes quiet. We keep it going.
-          </h2>
-          <div className="lg:col-span-5 lg:pt-3">
-            <p className="text-lede text-ink-soft">
+        <div className="page-container grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="on-dark relative flex flex-col justify-between overflow-hidden rounded-[2rem] canopy-backdrop p-8 text-white shadow-float md:p-12 lg:col-span-7">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full border border-white/[0.06]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-10 -right-10 size-48 rounded-full border border-lime/15"
+            />
+            <p className="text-sm font-semibold text-lime">Our mission</p>
+            <h2
+              id="mission"
+              className="relative mt-10 max-w-xl font-display text-display-md leading-[1.08] font-semibold md:text-display-lg"
+            >
+              <RevealWords text="A planting day is announced, then the trail goes quiet. We keep it going." />
+            </h2>
+            <p className="relative mt-6 max-w-lg text-[1.0625rem] leading-relaxed text-mint">
               Which trees survived, where the work happened and what changed should be easy to find.
               E-GOX makes that trail visible, for anyone, on any phone.
             </p>
-            <ul className="mt-8 divide-y divide-line border-y border-line">
-              {commitments.map(({ icon: Icon, title, detail }) => (
-                <li key={title} className="flex gap-4 py-5">
-                  <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-canopy-600" />
-                  <div>
-                    <p className="font-semibold text-ink">{title}</p>
-                    <p className="mt-0.5 text-[0.9375rem] text-ink-soft">{detail}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
           </div>
+          <InView
+            as="ul"
+            className="reveal-stagger grid grid-cols-1 gap-5 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1"
+          >
+            {commitments.map(({ icon: Icon, title, detail }) => (
+              <li
+                key={title}
+                className="group flex gap-4 rounded-card border border-line bg-white p-6 shadow-soft transition-[translate,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-canopy-600/25 hover:shadow-float motion-reduce:hover:translate-y-0 sm:flex-col lg:flex-row"
+              >
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-lime/25 text-canopy-700 transition-colors duration-300 group-hover:bg-canopy-900 group-hover:text-lime">
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <p className="font-display text-lg font-semibold text-ink">{title}</p>
+                  <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink-soft">{detail}</p>
+                </div>
+              </li>
+            ))}
+          </InView>
         </div>
       </section>
 
-      {/* How records connect: one chain, each link resting on the one before. */}
+      {/* How records connect: four linked steps on the canopy, traced with one real record. */}
       <section
         aria-labelledby="how-records-connect"
-        className="scroll-mt-28 bg-cloud py-20 md:py-28"
+        className="on-dark scroll-mt-28 canopy-backdrop py-20 text-white md:py-28"
       >
         <div className="page-container">
           <SectionHeading
             id="how-records-connect"
+            tone="dark"
             title="How records connect."
             lede="Every page reads from one set of records, so a change made in one place appears everywhere it is shown: in the directory, on the map and on each profile."
           />
-          <ol className="relative mt-14 grid grid-cols-1 gap-10 before:absolute before:top-6 before:bottom-6 before:left-6 before:w-px before:bg-line-strong md:mt-16 lg:grid-cols-4 lg:gap-8 lg:before:top-6 lg:before:right-[12%] lg:before:bottom-auto lg:before:left-6 lg:before:h-px lg:before:w-auto">
-            {recordChain.map(({ term, detail, icon: Icon }) => (
-              <li key={term} className="relative grid grid-cols-[3rem_1fr] gap-x-5 lg:block">
-                <span className="relative z-10 flex size-12 items-center justify-center rounded-full border border-line-strong bg-white text-canopy-600 shadow-soft">
+          <InView
+            as="ol"
+            className="reveal-stagger mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-16 lg:grid-cols-4"
+          >
+            {recordChain.map(({ term, detail, icon: Icon }, index) => (
+              <li
+                key={term}
+                className="group relative flex flex-col rounded-card border border-white/10 bg-white/[0.04] p-6 transition-[border-color,background-color,translate] duration-300 hover:-translate-y-1 hover:border-lime/30 hover:bg-white/[0.07] motion-reduce:hover:translate-y-0"
+              >
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-lime text-canopy-950 shadow-glow">
                   <Icon aria-hidden="true" className="size-5" />
                 </span>
-                <div className="lg:mt-6 lg:pr-6">
-                  <p className="font-display text-xl font-semibold text-ink">{term}</p>
-                  <p className="mt-2 text-[0.9375rem] text-ink-soft">{detail}</p>
-                </div>
+                <p className="mt-6 font-display text-xl font-semibold text-white">{term}</p>
+                <p className="mt-2 flex-1 text-[0.9375rem] leading-relaxed text-mint">{detail}</p>
+                {example[term] && (
+                  <p className="mt-5 rounded-xl border border-white/10 bg-canopy-950/60 px-3 py-2.5 font-mono text-xs leading-relaxed text-lime">
+                    {example[term]}
+                  </p>
+                )}
+                {index < recordChain.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-12 -right-3 z-10 hidden size-6 items-center justify-center rounded-full bg-lime text-canopy-950 lg:flex"
+                  >
+                    <ArrowRight className="size-3.5" />
+                  </span>
+                )}
               </li>
             ))}
-          </ol>
+          </InView>
+          {tree && (
+            <p className="mt-6 text-sm text-mint-muted">
+              Shown with one record from the register:{" "}
+              <Link
+                href={`/trees/${tree.publicId}` as Route}
+                className="font-semibold text-lime underline-offset-4 hover:underline"
+              >
+                <i>{tree.species}</i>, {tree.publicId}
+              </Link>
+              .
+            </p>
+          )}
         </div>
       </section>
 
-      {/* Method: how records are kept, and what each status means, as one ruled list. */}
+      {/* Method: four practices as a bento, then what each status means. */}
       <section aria-labelledby="how-records-are-kept" className="scroll-mt-28 py-20 md:py-28">
         <div className="page-container">
           <SectionHeading
@@ -275,43 +341,50 @@ export default function AboutPage() {
             title="How records are kept."
             lede="Four practices keep every record readable and honest about what happened on the ground."
           />
-          <dl className="mt-12 border-t border-ink md:mt-16">
+          <InView
+            as="ul"
+            className="reveal-stagger mt-12 grid grid-cols-1 gap-5 md:mt-16 md:grid-cols-2"
+          >
             {practices.map(({ term, detail, icon: Icon }) => (
-              <div
+              <li
                 key={term}
-                className="grid grid-cols-1 gap-2 border-b border-line py-6 md:grid-cols-12 md:gap-8"
+                className="group flex gap-5 rounded-card border border-line bg-white p-7 shadow-soft transition-[translate,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-canopy-600/25 hover:shadow-float motion-reduce:hover:translate-y-0"
               >
-                <dt className="flex items-center gap-3 font-display text-xl font-semibold text-ink md:col-span-4">
-                  <Icon aria-hidden="true" className="size-5 shrink-0 text-canopy-600" />
-                  {term}
-                </dt>
-                <dd className="text-[1.0625rem] leading-relaxed text-ink-soft md:col-span-8">
-                  {detail}
-                </dd>
-              </div>
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-cloud text-canopy-700 transition-colors duration-300 group-hover:bg-canopy-900 group-hover:text-lime">
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <h3 className="font-display text-xl font-semibold text-ink">{term}</h3>
+                  <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-soft">{detail}</p>
+                </div>
+              </li>
             ))}
-            <div
-              id="project-status"
-              className="grid scroll-mt-28 grid-cols-1 gap-4 border-b border-line py-6 md:grid-cols-12 md:gap-8"
-            >
-              <dt className="flex items-center gap-3 font-display text-xl font-semibold text-ink md:col-span-4">
-                <Flag aria-hidden="true" className="size-5 shrink-0 text-canopy-600" />
-                What a project&apos;s status means
-              </dt>
-              <dd className="md:col-span-8">
-                <ul className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-                  {PROJECT_STATUSES.map((status) => (
-                    <li key={status} className="flex flex-col items-start gap-1.5">
-                      <ProjectStatusBadge status={status} size="sm" />
-                      <span className="text-[0.9375rem] text-ink-soft">
-                        {PROJECT_STATUS_INFO[status].description}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          </dl>
+          </InView>
+
+          <div id="project-status" className="mt-5 scroll-mt-28 rounded-[2rem] bg-cloud p-6 md:p-8">
+            <h3 className="flex items-center gap-3 font-display text-xl font-semibold text-ink">
+              <Flag aria-hidden="true" className="size-5 text-canopy-600" />
+              What a project&apos;s status means
+            </h3>
+            <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PROJECT_STATUSES.map((status) => (
+                <li
+                  key={status}
+                  className="relative overflow-hidden rounded-2xl bg-white p-5 pt-6 shadow-soft"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-1"
+                    style={{ backgroundColor: PROJECT_STATUS_COLOR[status].light }}
+                  />
+                  <ProjectStatusBadge status={status} />
+                  <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">
+                    {PROJECT_STATUS_INFO[status].description}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -329,7 +402,7 @@ export default function AboutPage() {
             </span>
             Reviewed publications
           </h3>
-          <ul className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <InView as="ul" className="reveal-stagger mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
             {publications.map((doc) => (
               <li
                 key={doc.id}
@@ -356,7 +429,7 @@ export default function AboutPage() {
                 </p>
               </li>
             ))}
-          </ul>
+          </InView>
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="rounded-[1.75rem] border border-line bg-white p-6 md:p-8 lg:col-span-7">
               <h3 className="flex items-center gap-3 font-semibold text-ink">
@@ -412,28 +485,38 @@ export default function AboutPage() {
         <div className="page-container grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-4">
             <h2 id="faq" className="font-display text-display-lg font-semibold text-ink">
-              Questions, answered plainly.
+              <RevealWords text="Questions, answered plainly." />
             </h2>
             <p className="mt-5 text-lede text-ink-soft">
               What a record can tell you, and what it can&apos;t.
             </p>
+            <Link
+              href="/assistant"
+              className={buttonVariants({ variant: "outline", className: "mt-8" })}
+            >
+              Ask the assistant
+              <ArrowRight aria-hidden="true" />
+            </Link>
           </div>
-          <div className="divide-y divide-line border-y border-line lg:col-span-8">
+          <InView className="reveal-stagger flex flex-col gap-3 lg:col-span-8">
             {faqs.map(({ question, answer }) => (
-              <details key={question} name="faq" className="group">
-                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg font-semibold text-ink transition-colors outline-none hover:text-canopy-600 focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-4 md:text-xl [&::-webkit-details-marker]:hidden">
+              <details
+                key={question}
+                name="faq"
+                className="group rounded-2xl border border-line bg-white px-6 shadow-soft transition-[border-color,background-color] duration-300 open:border-canopy-600/30 open:bg-cloud/60 hover:border-line-strong"
+              >
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-4 md:text-xl [&::-webkit-details-marker]:hidden">
                   {question}
-                  <Plus
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-ink-muted transition-transform duration-300 group-open:rotate-45"
-                  />
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cloud text-ink transition-[rotate,background-color,color] duration-300 group-open:rotate-45 group-open:bg-canopy-900 group-open:text-lime">
+                    <Plus aria-hidden="true" className="size-4" />
+                  </span>
                 </summary>
                 <div className="max-w-2xl pb-6 text-[1.0625rem] leading-relaxed text-ink-soft motion-safe:group-open:animate-[intro-up_0.35s_var(--ease-out-soft)_both]">
                   {answer}
                 </div>
               </details>
             ))}
-          </div>
+          </InView>
         </div>
       </section>
 
@@ -445,19 +528,25 @@ export default function AboutPage() {
             title="Maps and credits."
             lede="The maps and type on E-GOX are built from openly licensed work. These are the sources and their terms."
           />
-          <dl className="mt-12 grid grid-cols-1 gap-x-12 md:mt-16 md:grid-cols-2">
+          <InView
+            as="dl"
+            className="reveal-stagger mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-16 lg:grid-cols-4"
+          >
             {credits.map(({ term, detail, icon: Icon }) => (
-              <div key={term} className="border-t border-line-strong py-6">
-                <dt className="flex items-center gap-4 font-semibold text-ink">
-                  <Icon aria-hidden="true" className="size-5 shrink-0 text-canopy-600" />
+              <div
+                key={term}
+                className="rounded-card border border-line bg-white p-6 shadow-soft transition-shadow duration-300 hover:shadow-float"
+              >
+                <dt className="flex items-center gap-3 font-semibold text-ink">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-cloud text-canopy-700">
+                    <Icon aria-hidden="true" className="size-4" />
+                  </span>
                   {term}
                 </dt>
-                <dd className="mt-1 pl-9 text-[0.9375rem] leading-relaxed text-ink-soft">
-                  {detail}
-                </dd>
+                <dd className="mt-4 text-[0.875rem] leading-relaxed text-ink-soft">{detail}</dd>
               </div>
             ))}
-          </dl>
+          </InView>
         </div>
       </section>
 

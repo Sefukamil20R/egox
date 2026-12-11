@@ -32,7 +32,9 @@ import {
   deleteTree,
   removeTreeFromProject,
   createTree,
+  setProjectPublished,
   setProjectStatus,
+  setTreePublished,
   updateMonitoringVisit,
   updateProject,
   updateTree,
@@ -103,8 +105,15 @@ export async function saveNewProject(db: Database, fields: Fields): Promise<Save
   if (!parsed.success) return invalid(parsed.error);
   const location = await regionErrors(parsed.data);
   if (location) return { ok: false, message: INVALID, errors: location };
-  const { slug } = await createProject(db, parsed.data);
-  return { ok: true, message: `${parsed.data.name} was created.`, value: slug };
+  const published = fields.draft !== "on";
+  const { slug } = await createProject(db, parsed.data, published);
+  return {
+    ok: true,
+    message: published
+      ? `${parsed.data.name} was created.`
+      : `${parsed.data.name} was saved as a draft. It stays off the public site until you publish it.`,
+    value: slug,
+  };
 }
 
 export async function saveProject(db: Database, slug: string, fields: Fields): Promise<SaveResult> {
@@ -173,8 +182,15 @@ export async function saveNewTree(db: Database, fields: Fields): Promise<SaveRes
   const location = await regionErrors(parsed.data);
   if (location) return { ok: false, message: INVALID, errors: location };
   try {
-    const { publicId } = await createTree(db, parsed.data);
-    return { ok: true, message: `Tree ${publicId} was registered.`, value: publicId };
+    const published = fields.draft !== "on";
+    const { publicId } = await createTree(db, parsed.data, undefined, published);
+    return {
+      ok: true,
+      message: published
+        ? `Tree ${publicId} was registered.`
+        : `Tree ${publicId} was saved as a draft. It stays off the public site until you publish it.`,
+      value: publicId,
+    };
   } catch (error) {
     return failure(error);
   }
@@ -351,6 +367,58 @@ export async function removeVisit(
     return {
       ok: true,
       message: `The visit of ${formatCalendarDate(observedOn)} was deleted. ${status}`,
+      value: undefined,
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/* -------------------------------------------------------------- Visibility */
+
+function publishedField(fields: Fields): boolean | null {
+  if (fields.published === "true") return true;
+  if (fields.published === "false") return false;
+  return null;
+}
+
+/** Publishes a project, or returns it to draft so it leaves the public site. */
+export async function saveProjectVisibility(
+  db: Database,
+  slug: string,
+  fields: Fields,
+): Promise<SaveResult> {
+  const published = publishedField(fields);
+  if (published === null) return { ok: false, message: INVALID, errors: {} };
+  try {
+    await setProjectPublished(db, slug, published);
+    return {
+      ok: true,
+      message: published
+        ? "The project is now public, with its published trees."
+        : "The project is now a draft. It and its trees are hidden from the public site.",
+      value: undefined,
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Publishes a tree, or returns it to draft so it leaves the public site. */
+export async function saveTreeVisibility(
+  db: Database,
+  publicId: string,
+  fields: Fields,
+): Promise<SaveResult> {
+  const published = publishedField(fields);
+  if (published === null) return { ok: false, message: INVALID, errors: {} };
+  try {
+    await setTreePublished(db, publicId, published);
+    return {
+      ok: true,
+      message: published
+        ? "The tree is now public. Its tag opens its profile."
+        : "The tree is now a draft. Its profile and tag page are hidden from the public site.",
       value: undefined,
     };
   } catch (error) {

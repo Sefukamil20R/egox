@@ -17,7 +17,7 @@ export function RollingNumber({ value, delay = 0 }: { value: number; delay?: num
             className="flex flex-col"
             style={{
               transform: `translateY(-${Number(digit) * 1.15}em)`,
-              animation: `roll 1.15s var(--ease-out-soft) ${delay + index * 0.07}s both`,
+              animation: `roll 1.15s var(--ease-out-soft) calc(var(--intro-delay, 0s) + ${delay + index * 0.07}s) both`,
             }}
           >
             {DIGITS.map((d) => (

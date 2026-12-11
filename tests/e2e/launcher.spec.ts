@@ -160,7 +160,8 @@ test.describe("assistant launcher", () => {
   test("opens without motion when reduced motion is preferred", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    expect(await launcher(page).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    await expect(launcher(page)).toBeVisible();
+    await expect(launcher(page)).toHaveCSS("animation-name", "none");
     await launcher(page).click();
     const panel = page.getByRole("dialog", { name: "Ask the record." });
     await expect(panel).toBeVisible();

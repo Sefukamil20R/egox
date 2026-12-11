@@ -1,6 +1,7 @@
 "use client";
 
 import { Columns2, LayoutGrid, LoaderCircle, Map as MapIcon, Search } from "lucide-react";
+import { MotionConfig, motion } from "motion/react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -219,26 +220,38 @@ function ViewSwitch({
   onChange: (view: DirectoryView) => void;
 }) {
   return (
-    <div
-      role="group"
-      aria-label="Layout"
-      className="hidden shrink-0 items-center rounded-full bg-cloud p-1 lg:flex"
-    >
-      {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={view === value}
-          onClick={() => onChange(value)}
-          className={cn(
-            "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-all duration-200",
-            view === value ? "bg-white text-ink shadow-soft" : "text-ink-muted hover:text-ink",
-          )}
-        >
-          <Icon aria-hidden="true" className="size-4" />
-          <span className={cn(value === "split" && "sr-only xl:not-sr-only")}>{label}</span>
-        </button>
-      ))}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div
+        role="group"
+        aria-label="Layout"
+        className="hidden shrink-0 items-center rounded-full bg-cloud p-1 lg:flex"
+      >
+        {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={view === value}
+            onClick={() => onChange(value)}
+            className={cn(
+              "relative inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-canopy-600 active:scale-[0.97]",
+              view === value ? "text-ink" : "text-ink-muted hover:text-ink",
+            )}
+          >
+            {view === value && (
+              <motion.span
+                layoutId="directory-view"
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-white shadow-soft"
+                transition={{ type: "spring", stiffness: 520, damping: 42, mass: 0.7 }}
+              />
+            )}
+            <Icon aria-hidden="true" className="relative size-4" />
+            <span className={cn("relative", value === "split" && "sr-only xl:not-sr-only")}>
+              {label}
+            </span>
+          </button>
+        ))}
+      </div>
+    </MotionConfig>
   );
 }

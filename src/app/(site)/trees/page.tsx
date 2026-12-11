@@ -1,6 +1,7 @@
-import { SearchX } from "lucide-react";
+import { ArrowUpRight, SearchX } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { InView } from "@/components/motion/in-view";
 import { treeHref } from "@/components/trees/links";
 import { VisitRings } from "@/components/trees/visit-rings";
 import { TreeFilters } from "@/components/trees/tree-filters";
@@ -24,8 +25,6 @@ export const metadata: Metadata = {
 };
 
 /** Column layout shared by the header row and every tree row on wide screens. */
-const COLUMNS =
-  "lg:grid-cols-[minmax(0,2.3fr)_8.5rem_minmax(0,1.7fr)_minmax(0,1.7fr)_6.5rem_7.5rem]";
 
 export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
   const filters = parseTreeFilters(await searchParams);
@@ -110,26 +109,13 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
           )}
         </p>
         {results.length > 0 ? (
-          <div className="overflow-hidden rounded-card border border-line">
-            <div
-              aria-hidden="true"
-              className={`hidden gap-6 border-b border-line bg-cloud px-6 py-3 text-[0.8125rem] font-medium text-ink-muted lg:grid ${COLUMNS}`}
-            >
-              <span>Tree</span>
-              <span>Condition</span>
-              <span>Project</span>
-              <span>Place</span>
-              <span>Planted</span>
-              <span>Last visit</span>
-            </div>
-            <ul className="divide-y divide-line">
-              {results.map((tree) => (
-                <li key={tree.id}>
-                  <TreeRow tree={tree} rings={rings[tree.publicId] ?? []} />
-                </li>
-              ))}
-            </ul>
-          </div>
+          <InView as="ul" className="reveal-stagger grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {results.map((tree, index) => (
+              <li key={tree.id} className="flex">
+                <TreeCard tree={tree} rings={rings[tree.publicId] ?? []} order={index} />
+              </li>
+            ))}
+          </InView>
         ) : (
           <div className="flex flex-col items-center rounded-card bg-cloud px-6 py-20 text-center">
             <span className="flex size-12 items-center justify-center rounded-2xl bg-white text-ink-muted shadow-soft">
@@ -153,66 +139,63 @@ export default async function TreesPage({ searchParams }: PageProps<"/trees">) {
 }
 
 /**
- * One register entry. On wide screens the cells line up under the column
- * headings; on phones they stack. Each cell carries its own label for screen
- * readers, so the visual headings can stay hidden from them. The species name
- * is the link, stretched over the whole row.
+ * One tree in the register: its visit rings on the canopy, then what it is,
+ * where it grows and when it was last seen. The species name is the link,
+ * stretched over the whole card.
  */
-function TreeRow({ tree, rings }: { tree: TreeListItem; rings: VisitRing[] }) {
-  const lastVisit = tree.lastObservedOn
-    ? `${formatCalendarDate(tree.lastObservedOn)}, ${tree.visitCount} ${tree.visitCount === 1 ? "visit" : "visits"}`
-    : "No visits yet";
+function TreeCard({
+  tree,
+  rings,
+  order,
+}: {
+  tree: TreeListItem;
+  rings: VisitRing[];
+  order: number;
+}) {
+  const visits = `${tree.visitCount} ${tree.visitCount === 1 ? "visit" : "visits"}`;
   return (
-    <article
-      className={`group relative grid grid-cols-1 gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-cloud has-[a:focus-visible]:bg-cloud has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-canopy-600 sm:px-6 lg:items-center ${COLUMNS}`}
-    >
-      <div className="flex min-w-0 items-start gap-4">
-        <VisitRings
-          rings={rings}
-          seed={ringSeed(tree.publicId)}
-          surface="light"
-          animate={false}
-          label={`${rings.length} ${rings.length === 1 ? "visit" : "visits"} recorded`}
-          className="mt-1 size-11 shrink-0"
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-[0.8125rem] text-ink-muted">{tree.publicId}</span>
-            <span className="lg:hidden">
-              <TreeStatusBadge status={tree.status} size="sm" />
-            </span>
-          </div>
-          <h3 className="mt-0.5 font-display text-[1.25rem] leading-tight font-medium text-ink italic">
-            <Link
-              href={treeHref(tree.publicId)}
-              className="after:absolute after:inset-0 focus-visible:outline-none"
-            >
-              {tree.species}
-            </Link>
-          </h3>
-          {tree.commonName && <p className="text-[0.875rem] text-ink-soft">{tree.commonName}</p>}
+    <article className="group relative flex w-full gap-4 rounded-card border border-line bg-white p-4 transition-[translate,box-shadow,border-color] duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-0.5 hover:border-canopy-600/25 hover:shadow-float has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-canopy-600 motion-reduce:hover:translate-y-0 sm:gap-6 sm:p-5">
+      <div className="relative flex size-24 shrink-0 items-center justify-center self-start rounded-2xl bg-cloud sm:size-32">
+        {rings.length > 0 ? (
+          <VisitRings
+            rings={rings}
+            seed={ringSeed(tree.publicId)}
+            surface="light"
+            weight={4}
+            delay={0.15 + Math.min(order, 8) * 0.07}
+            label={`Visit rings: ${visits}, one ring per visit`}
+            className="size-[78%] transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-110 group-hover:rotate-[24deg] motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0"
+          />
+        ) : (
+          <span className="px-2 text-center text-xs text-ink-muted">No visits yet</span>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-[0.8125rem] text-ink-muted">{tree.publicId}</span>
+          <TreeStatusBadge status={tree.status} size="sm" />
         </div>
+        <h3 className="mt-1.5 font-display text-[1.375rem] leading-tight font-medium text-ink italic transition-colors duration-300 group-hover:text-canopy-700">
+          <Link
+            href={treeHref(tree.publicId)}
+            className="after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {tree.species}
+          </Link>
+        </h3>
+        {tree.commonName && <p className="text-[0.9375rem] text-ink-soft">{tree.commonName}</p>}
+        <p className="mt-3 text-[0.875rem] text-ink-soft">
+          Planted {formatCalendarDate(tree.plantedOn)} · {visits}
+          {tree.lastObservedOn && <>, last {formatCalendarDate(tree.lastObservedOn)}</>}
+        </p>
+        <p className="mt-1 text-[0.875rem] text-ink-muted">
+          {tree.project?.name ?? "Not part of a project"} · {tree.locality}, {tree.region}
+        </p>
       </div>
-      <div className="hidden lg:block">
-        <span className="sr-only">Condition: </span>
-        <TreeStatusBadge status={tree.status} size="sm" />
-      </div>
-      <p className="min-w-0 text-[0.875rem] text-ink-soft">
-        <span className="text-ink-muted lg:sr-only">Project </span>
-        {tree.project?.name ?? "Not part of a project"}
-      </p>
-      <p className="min-w-0 text-[0.875rem] text-ink-soft">
-        <span className="text-ink-muted lg:sr-only">Place </span>
-        {tree.locality}, {tree.region}
-      </p>
-      <p className="text-[0.875rem] text-ink-soft">
-        <span className="text-ink-muted lg:sr-only">Planted </span>
-        {formatCalendarDate(tree.plantedOn)}
-      </p>
-      <p className="text-[0.875rem] text-ink-soft">
-        <span className="text-ink-muted lg:sr-only">Last visit </span>
-        {lastVisit}
-      </p>
+      <ArrowUpRight
+        aria-hidden="true"
+        className="absolute right-4 bottom-4 size-4 text-ink-muted transition-[translate,color] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-canopy-700"
+      />
     </article>
   );
 }

@@ -136,7 +136,7 @@ test.describe("navigation", () => {
     await page.goto("/");
     const button = page.getByRole("button", { name: "Menu" });
     await button.click();
-    await expect(page.getByRole("button", { name: "Close" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Close", exact: true })).toHaveAttribute(
       "aria-expanded",
       "true",
     );

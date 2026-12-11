@@ -84,6 +84,7 @@ const FIELD_LABELS: Record<string, string> = {
   commonName: "common name",
   plantedOn: "planting date",
   contributorName: "contributor",
+  published: "visibility",
   "visit.observedOn": "visit date",
   "visit.condition": "visit condition",
   "visit.note": "visit note",

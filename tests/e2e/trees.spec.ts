@@ -179,8 +179,11 @@ test.describe("visit rings", () => {
     await expect(page.getByText("15 Jun 2025 · Healthy", { exact: true })).toBeVisible();
   });
 
-  test("the tree directory marks each tree with its visit rings", async ({ page }) => {
+  test("the tree directory shows each tree as a card with its visit rings", async ({ page }) => {
     await page.goto("/trees");
-    await expect(page.getByRole("img", { name: "6 visits recorded" }).first()).toBeVisible();
+    const card = page.getByRole("listitem").filter({ hasText: "EGX-T-W4NZ2A" });
+    const rings = card.getByRole("img", { name: "Visit rings: 6 visits, one ring per visit" });
+    await expect(rings).toBeVisible();
+    await expect(rings.locator("path")).toHaveCount(6);
   });
 });

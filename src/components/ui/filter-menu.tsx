@@ -37,7 +37,7 @@ export function FilterMenu({
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
           className={cn(
-            "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-2 data-[state=open]:border-ink",
+            "group/filter inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-canopy-600 focus-visible:ring-offset-2 active:scale-[0.97] data-[state=open]:border-ink",
             active
               ? "rounded-r-none border-canopy-900 bg-canopy-900 pr-3 text-white"
               : "border-line-strong bg-white text-ink hover:border-ink",
@@ -52,7 +52,10 @@ export function FilterMenu({
               {active.label}
             </span>
           )}
-          <ChevronDown aria-hidden="true" className="size-4 opacity-70" />
+          <ChevronDown
+            aria-hidden="true"
+            className="size-4 opacity-70 transition-transform duration-200 ease-[var(--ease-out-soft)] group-data-[state=open]/filter:rotate-180"
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"

@@ -19,13 +19,13 @@ export default async function OpenGraphImage() {
           letterSpacing: -3,
         }}
       >
-        <span>Restoration</span>
-        <span>you can follow.</span>
+        <span>Environmental progress,</span>
+        <span style={{ color: OG.lime }}>made visible.</span>
       </div>
       <div
         style={{ display: "flex", marginTop: 28, fontSize: 30, color: OG.mint, lineHeight: 1.35 }}
       >
-        Every project on the map, every tree with its own record, every visit dated.
+        One open record for every project, tree and field visit in Ethiopia.
       </div>
     </OgFrame>,
     { ...size, fonts: await ogFonts() },

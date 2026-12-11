@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * - `muted` is the grey surface used inside filter toolbars.
  */
 const inputBase = cva(
-  "w-full min-w-0 border text-[0.9375rem] text-ink transition-[border-color,background-color,box-shadow] duration-150 outline-none placeholder:text-ink-muted hover:border-ink-muted focus-visible:border-canopy-600 focus-visible:ring-2 focus-visible:ring-canopy-600/25 aria-[invalid=true]:border-status-lost aria-[invalid=true]:ring-status-lost/15 disabled:bg-cloud disabled:text-ink-muted [&::-webkit-search-cancel-button]:cursor-pointer",
+  "w-full min-w-0 border text-[0.9375rem] text-ink transition-[border-color,background-color,box-shadow] duration-200 outline-none placeholder:text-ink-muted hover:border-ink-muted focus-visible:border-canopy-600 focus-visible:ring-2 focus-visible:ring-canopy-600/25 aria-[invalid=true]:border-status-lost aria-[invalid=true]:ring-status-lost/15 disabled:bg-cloud disabled:text-ink-muted [&::-webkit-search-cancel-button]:cursor-pointer",
   {
     variants: {
       shape: {

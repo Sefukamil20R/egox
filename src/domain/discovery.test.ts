@@ -116,6 +116,7 @@ describe("rankRelatedProjects", () => {
   ): Project => ({
     id,
     slug: id,
+    published: true,
     name: id,
     summary: "",
     description: "",

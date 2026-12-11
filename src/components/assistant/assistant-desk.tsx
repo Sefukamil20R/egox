@@ -130,7 +130,9 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
                             onClick={() => submit(q)}
                             className="group flex min-h-12 w-full items-center justify-between gap-4 py-2.5 text-left text-[0.9375rem] text-white/90 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-950"
                           >
-                            {q}
+                            <span className="transition-transform duration-300 ease-[var(--ease-out-soft)] motion-safe:group-hover:translate-x-1">
+                              {q}
+                            </span>
                             <ArrowRight
                               aria-hidden="true"
                               className="size-4 shrink-0 text-mint-muted transition-[color,transform] duration-200 group-hover:text-lime motion-safe:group-hover:translate-x-0.5"

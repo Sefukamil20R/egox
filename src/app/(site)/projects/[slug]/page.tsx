@@ -1,6 +1,8 @@
 import { ChevronRight, Map as MapIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { RevealWords } from "@/components/motion/reveal-words";
+import { InView } from "@/components/motion/in-view";
 import { notFound } from "next/navigation";
 import { cache, ViewTransition } from "react";
 import { ProjectLocator } from "@/components/geo/project-locator";
@@ -106,7 +108,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
     <>
       <header className="on-dark relative overflow-hidden canopy-backdrop text-white">
         <div className="page-container grid grid-cols-1 gap-10 pt-8 pb-12 md:pt-10 md:pb-16 lg:grid-cols-12 lg:items-start lg:gap-12">
-          <div className="animate-rise lg:col-span-7">
+          <div className="lg:col-span-7">
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-1.5 text-sm text-mint">
                 <li>
@@ -131,7 +133,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             </h1>
             <p className="mt-6 max-w-2xl text-lede text-mint">{project.summary}</p>
           </div>
-          <figure className="animate-rise [animation-delay:120ms] lg:col-span-5 lg:mt-[4.75rem]">
+          <figure className="lg:col-span-5 lg:mt-[4.75rem]">
             <ViewTransition name={`project-map-${project.slug}`}>
               <div className="overflow-hidden rounded-card border border-white/[0.08]">
                 <ProjectLocator
@@ -167,7 +169,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
         <div className="min-w-0 space-y-16 lg:col-span-8">
           <section aria-labelledby="about-project">
             <h2 id="about-project" className="font-display text-display-md font-semibold">
-              About this project
+              <RevealWords text="About this project" />
             </h2>
             <div className="mt-5 max-w-prose space-y-4 text-[1.0625rem] leading-relaxed text-ink-soft">
               {paragraphs.map((paragraph) => (
@@ -178,7 +180,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
 
           <section aria-labelledby="status-heading">
             <h2 id="status-heading" className="font-display text-display-md font-semibold">
-              Progress
+              <RevealWords text="Progress" />
             </h2>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-cloud p-4">
               <ProjectStatusBadge status={project.status} />
@@ -222,7 +224,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           <section id="trees" aria-labelledby="trees-heading" className="scroll-mt-24">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id="trees-heading" className="font-display text-display-md font-semibold">
-                Trees in this project
+                <RevealWords text="Trees in this project" />
               </h2>
               {trees.length > 0 && (
                 <p className="text-sm text-ink-muted">
@@ -308,7 +310,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 id="related-heading" className="font-display text-display-md font-semibold">
-                  Related projects
+                  <RevealWords text="Related projects" />
                 </h2>
                 <p className="mt-2 text-ink-soft">
                   The same kind of work or region first, then the nearest projects.
@@ -316,13 +318,16 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
               </div>
               <ArrowLink href="/projects">All projects</ArrowLink>
             </div>
-            <ul className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <InView
+              as="ul"
+              className="reveal-stagger mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3"
+            >
               {related.map((item) => (
                 <li key={item.id} className="flex">
                   <ProjectCard project={item} className="w-full" />
                 </li>
               ))}
-            </ul>
+            </InView>
           </div>
         </section>
       )}

@@ -216,16 +216,18 @@ function ProjectRow({
       <span
         aria-hidden="true"
         className={cn(
-          "absolute top-6 bottom-6 -left-2.5 w-[3px] rounded-full bg-lime transition-opacity duration-200",
-          active ? "opacity-100" : "opacity-0",
+          "absolute top-6 bottom-6 -left-2.5 w-[3px] rounded-full bg-lime transition-[scale,opacity] duration-300 ease-[var(--ease-out-soft)]",
+          active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0",
         )}
       />
-      <ProjectLocator
-        location={project}
-        status={project.status}
-        zoom={3.6}
-        className="aspect-square self-start rounded-xl sm:aspect-auto sm:h-full sm:min-h-32 sm:self-stretch sm:rounded-2xl"
-      />
+      <div className="self-start overflow-hidden rounded-xl sm:self-stretch sm:rounded-2xl">
+        <ProjectLocator
+          location={project}
+          status={project.status}
+          zoom={3.6}
+          className="aspect-square transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-[1.06] motion-reduce:group-hover:scale-100 sm:aspect-auto sm:h-full sm:min-h-32"
+        />
+      </div>
       <div className="flex min-w-0 flex-col sm:py-1">
         <div className="flex items-start justify-between gap-4">
           <p className="kicker text-ink-muted">
@@ -290,17 +292,35 @@ function CompactRow({
       onMouseEnter={() => onHover(project.slug)}
       onMouseLeave={() => onHover(null)}
       className={cn(
-        "rounded-xl p-3 transition-colors duration-200",
+        "group/row relative rounded-xl p-3 transition-colors duration-200",
         active ? "bg-cloud" : "hover:bg-cloud",
       )}
     >
-      <button type="button" onClick={onLocate} className="block w-full text-left">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-3 bottom-3 left-0 w-[3px] origin-center rounded-full bg-lime-ink transition-[scale,opacity] duration-300 ease-[var(--ease-out-soft)]",
+          active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0",
+        )}
+      />
+      <button
+        type="button"
+        onClick={onLocate}
+        className="block w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-canopy-600"
+      >
         <span className="block kicker text-ink-muted">
           <CategoryLabel category={project.category} withIcon={false} className="text-inherit" />
           <span aria-hidden="true"> · </span>
           {project.region}
         </span>
-        <span className="mt-0.5 block leading-snug font-semibold text-ink">{project.name}</span>
+        <span
+          className={cn(
+            "mt-0.5 block leading-snug font-semibold transition-[color,translate] duration-200",
+            active ? "translate-x-1 text-canopy-700" : "text-ink",
+          )}
+        >
+          {project.name}
+        </span>
         <span className="mt-1 block truncate text-[0.8125rem] text-ink-muted">
           {project.locality}
         </span>
@@ -309,7 +329,7 @@ function CompactRow({
         <ProjectStatusBadge status={project.status} size="sm" />
         <Link
           href={projectHref(project.slug)}
-          className="text-xs font-semibold text-canopy-600 hover:text-canopy-900"
+          className="link-underline text-xs font-semibold text-canopy-600 hover:text-canopy-900"
         >
           View project<span className="sr-only">: {project.name}</span>
         </Link>

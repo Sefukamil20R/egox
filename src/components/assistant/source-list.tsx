@@ -83,15 +83,15 @@ export function SourceList({
             id={sourceAnchor(entry, n)}
             tabIndex={-1}
             className={cn(
-              "flex scroll-mt-32 scroll-mb-64 gap-3 rounded-2xl border bg-white p-3.5 transition-[border-color,box-shadow] duration-300 outline-none",
+              "group/source flex scroll-mt-32 scroll-mb-64 gap-3 rounded-2xl border bg-white p-3.5 transition-[border-color,box-shadow,translate] duration-300 ease-[var(--ease-out-soft)] outline-none",
               highlighted === n
                 ? "border-canopy-600 shadow-[0_0_0_3px_var(--color-lime-soft)]"
-                : "border-line",
+                : "border-line hover:-translate-y-0.5 hover:border-line-strong hover:shadow-soft motion-reduce:hover:translate-y-0",
             )}
           >
             <span
               className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold transition-colors duration-300",
+                "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold transition-[background-color,color,scale] duration-300 group-hover/source:scale-110",
                 highlighted === n ? "bg-lime text-canopy-950" : "bg-canopy-950 text-lime",
               )}
             >

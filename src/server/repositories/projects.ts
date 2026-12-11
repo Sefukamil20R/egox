@@ -7,6 +7,13 @@ import { projects, trees } from "@/server/db/schema";
 
 export type { ProjectFilters };
 
+/**
+ * Reads show the public view unless asked otherwise: drafts are left out, and
+ * tree counts include only published trees. The dashboard passes
+ * `{ includeDrafts: true }` to see everything.
+ */
+export type Visibility = { includeDrafts?: boolean };
+
 type ProjectRow = typeof projects.$inferSelect;
 
 export function toProject(row: ProjectRow): Project {
@@ -21,8 +28,10 @@ export function toProject(row: ProjectRow): Project {
 export async function listProjects(
   db: Database,
   filters: ProjectFilters = {},
+  { includeDrafts = false }: Visibility = {},
 ): Promise<ProjectSummary[]> {
   const conditions: SQL[] = [];
+  if (!includeDrafts) conditions.push(eq(projects.published, true));
   if (filters.category) conditions.push(eq(projects.category, filters.category));
   if (filters.status) conditions.push(eq(projects.status, filters.status));
   if (filters.region) conditions.push(eq(projects.region, filters.region));
@@ -42,7 +51,12 @@ export async function listProjects(
   const rows = await db
     .select({ project: projects, treeCount: count(trees.id) })
     .from(projects)
-    .leftJoin(trees, eq(trees.projectId, projects.id))
+    .leftJoin(
+      trees,
+      includeDrafts
+        ? eq(trees.projectId, projects.id)
+        : and(eq(trees.projectId, projects.id), eq(trees.published, true)),
+    )
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .groupBy(projects.id)
     .orderBy(asc(projects.name));
@@ -50,7 +64,15 @@ export async function listProjects(
   return rows.map(({ project, treeCount }) => ({ ...toProject(project), treeCount }));
 }
 
-export async function getProjectBySlug(db: Database, slug: string): Promise<Project | null> {
-  const row = await db.query.projects.findFirst({ where: eq(projects.slug, slug) });
+export async function getProjectBySlug(
+  db: Database,
+  slug: string,
+  { includeDrafts = false }: Visibility = {},
+): Promise<Project | null> {
+  const row = await db.query.projects.findFirst({
+    where: includeDrafts
+      ? eq(projects.slug, slug)
+      : and(eq(projects.slug, slug), eq(projects.published, true)),
+  });
   return row ? toProject(row) : null;
 }

@@ -10,6 +10,9 @@ import { requireAdmin } from "@/server/admin/session";
 import { getDb } from "@/server/db";
 import { getTreeProfile } from "@/server/repositories/trees";
 
+/** The dashboard sees drafts as well as published records. */
+const ALL = { includeDrafts: true };
+
 export const metadata: Metadata = { title: "Edit visit" };
 
 export default async function EditVisitPage({
@@ -18,7 +21,7 @@ export default async function EditVisitPage({
   await requireAdmin();
   const { publicId, visitId } = await params;
   if (!treePublicIdSchema.safeParse(publicId).success) notFound();
-  const tree = await getTreeProfile(await getDb(), publicId);
+  const tree = await getTreeProfile(await getDb(), publicId, ALL);
   const visit = tree?.events.find((e) => e.id === visitId);
   if (!tree || !visit) notFound();
 

@@ -13,6 +13,9 @@ import { requireAdmin } from "@/server/admin/session";
 import { getDb } from "@/server/db";
 import { listTrees } from "@/server/repositories/trees";
 
+/** The dashboard sees drafts as well as published records. */
+const ALL = { includeDrafts: true };
+
 export const metadata: Metadata = { title: "Trees" };
 
 export default async function AdminTreesPage({ searchParams }: PageProps<"/admin/trees">) {
@@ -22,8 +25,8 @@ export default async function AdminTreesPage({ searchParams }: PageProps<"/admin
   const filters = parseTreeFilters(query);
   const db = await getDb();
   const [trees, total] = await Promise.all([
-    listTrees(db, { query: filters.query, status: filters.status }),
-    listTrees(db).then((all) => all.length),
+    listTrees(db, { query: filters.query, status: filters.status }, ALL),
+    listTrees(db, {}, ALL).then((all) => all.length),
   ]);
   const filtered = Boolean(filters.query || filters.status);
 
@@ -84,7 +87,7 @@ export default async function AdminTreesPage({ searchParams }: PageProps<"/admin
                 {trees.map((tree) => (
                   <tr
                     key={tree.publicId}
-                    className="relative flex flex-col gap-2 px-5 py-4 transition-colors focus-within:bg-cloud/60 hover:bg-cloud/60 md:table-row md:p-0"
+                    className="row-accent relative flex flex-col gap-2 px-5 py-4 transition-colors focus-within:bg-cloud/60 hover:bg-cloud/60 md:table-row md:p-0"
                   >
                     <th scope="row" className="font-normal md:px-5 md:py-4">
                       <Link
@@ -93,6 +96,11 @@ export default async function AdminTreesPage({ searchParams }: PageProps<"/admin
                       >
                         {tree.species}
                       </Link>
+                      {!tree.published && (
+                        <span className="ml-2 inline-flex h-5 items-center rounded-full bg-cloud-strong px-2 align-middle text-[0.6875rem] font-semibold text-ink-soft">
+                          Draft
+                        </span>
+                      )}
                       <span className="mt-0.5 block text-[0.8125rem] text-ink-muted">
                         <span className="font-mono">{tree.publicId}</span> · {tree.locality},{" "}
                         {tree.region}

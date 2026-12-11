@@ -7,11 +7,14 @@ import { requireAdmin } from "@/server/admin/session";
 import { getDb } from "@/server/db";
 import { listProjects } from "@/server/repositories/projects";
 
+/** The dashboard sees drafts as well as published records. */
+const ALL = { includeDrafts: true };
+
 export const metadata: Metadata = { title: "Register a tree" };
 
 export default async function NewTreePage({ searchParams }: PageProps<"/admin/trees/new">) {
   await requireAdmin();
-  const projects = await listProjects(await getDb());
+  const projects = await listProjects(await getDb(), {}, ALL);
   const requested = (await searchParams).project;
   const preset = projects.find((p) => p.slug === requested);
 

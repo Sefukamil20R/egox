@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { getServerEnv } from "@/server/env";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no runtime requests to Google.
-const bricolage = Bricolage_Grotesque({
+const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-bricolage",
-  axes: ["opsz"],
+  variable: "--font-fraunces",
+  style: ["normal", "italic"],
+  axes: ["opsz", "SOFT"],
 });
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -36,7 +37,7 @@ export function generateMetadata(): Metadata {
       type: "website",
       siteName: "E-GOX",
       locale: "en",
-      title: "E-GOX · Restoration you can follow",
+      title: "E-GOX · Environmental progress, made visible",
       description: DESCRIPTION,
     },
     twitter: { card: "summary_large_image" },
@@ -51,7 +52,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${geist.variable} ${geistMono.variable} h-full antialiased`}
+      // The entrance script sets --intro-delay and a class here before hydration.
+      suppressHydrationWarning
+      className={`${fraunces.variable} ${geist.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

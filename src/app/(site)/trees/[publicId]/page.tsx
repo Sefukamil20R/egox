@@ -1,6 +1,8 @@
 import { ArrowRight, ArrowUpRight, ChevronRight, Download, Printer } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { RevealWords } from "@/components/motion/reveal-words";
+import { InView } from "@/components/motion/in-view";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { ProjectLocator } from "@/components/geo/project-locator";
@@ -134,7 +136,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
     <>
       <header className="on-dark relative overflow-hidden canopy-backdrop text-white">
         <div className="page-container grid grid-cols-1 gap-10 pt-8 pb-12 md:pt-10 md:pb-16 lg:grid-cols-12 lg:items-start lg:gap-12">
-          <div className="animate-rise lg:col-span-7">
+          <div className="lg:col-span-7">
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-1.5 text-sm text-mint">
                 <li>
@@ -166,9 +168,6 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
               </ol>
             </nav>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[0.8125rem] text-mint">
-                {tree.publicId}
-              </span>
               <TreeStatusBadge status={tree.status} surface="dark" />
             </div>
             <h1 className="mt-5 font-display text-display-xl font-medium italic">{tree.species}</h1>
@@ -229,7 +228,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
               id="condition-heading"
               className="font-display text-display-md font-semibold text-ink"
             >
-              Condition over time
+              <RevealWords text="Condition over time" />
             </h2>
             <ConditionTimeline
               plantedOn={tree.plantedOn}
@@ -242,12 +241,15 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
           <section aria-labelledby="visits-heading">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id="visits-heading" className="font-display text-display-md font-semibold">
-                Visit by visit
+                <RevealWords text="Visit by visit" />
               </h2>
               {entries.length > 1 && <p className="text-sm text-ink-muted">Newest first</p>}
             </div>
             {entries.length > 0 ? (
-              <ol className="mt-8 ml-1.5 border-l border-line-strong pl-7">
+              <InView
+                as="ol"
+                className="reveal-stagger mt-8 ml-1.5 border-l border-line-strong pl-7"
+              >
                 {entries.map((entry, index) => {
                   const year = entry.observedOn.slice(0, 4);
                   const firstOfYear = year !== entries[index - 1]?.observedOn.slice(0, 4);
@@ -308,7 +310,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                     </li>
                   );
                 })}
-              </ol>
+              </InView>
             ) : (
               <p className="mt-6 rounded-2xl bg-cloud px-5 py-6 text-[0.9375rem] text-ink-soft">
                 No monitoring visits have been recorded yet. The first check-up will appear here
@@ -484,12 +486,15 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                 />
               </Link>
             </div>
-            <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <InView
+              as="ul"
+              className="reveal-stagger mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {siblings.map((other) => (
                 <li key={other.id}>
                   <Link
                     href={treeHref(other.publicId)}
-                    className="group flex h-full items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-soft transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0"
+                    className="group flex h-full items-center justify-between gap-4 rounded-2xl border border-transparent bg-white p-5 shadow-soft transition-[translate,box-shadow,border-color] duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-0.5 hover:border-canopy-600/20 hover:shadow-float motion-reduce:hover:translate-y-0"
                   >
                     <span className="min-w-0">
                       <span className="block font-mono text-xs text-ink-muted">
@@ -507,7 +512,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                   </Link>
                 </li>
               ))}
-            </ul>
+            </InView>
           </div>
         </section>
       )}

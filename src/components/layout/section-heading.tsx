@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RevealWords } from "@/components/motion/reveal-words";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,7 +42,7 @@ export function SectionHeading({
             dark ? "text-white" : "text-ink",
           )}
         >
-          {title}
+          {typeof title === "string" ? <RevealWords text={title} /> : title}
         </h2>
         {(lede || action) && (
           <div className="max-w-xl lg:col-span-5 lg:pt-2.5">
