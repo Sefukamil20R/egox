@@ -193,3 +193,15 @@ test.describe("product language", () => {
     }
   });
 });
+
+test.describe("about page", () => {
+  test("answers common questions in an accordion that works from the keyboard", async ({
+    page,
+  }) => {
+    await page.goto("/about#faq");
+    const question = page.getByText("Are E-GOX records independently verified?");
+    await question.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/not an audit or a certification/)).toBeVisible();
+  });
+});
