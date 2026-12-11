@@ -61,13 +61,13 @@ test.describe("climate assistant", () => {
     await expect(page.getByText("AI writing is off")).toBeVisible();
   });
 
-  test("without AI, shows matching passages word for word, labelled as not AI-written", async ({
+  test("without AI, shows matching passages word for word, labelled as quoted from the sources", async ({
     page,
   }) => {
     await page.goto("/assistant");
     await page.getByRole("button", { name: "Which trees need attention?" }).click();
     const entry = page.getByRole("article", { name: "Which trees need attention?" });
-    await expect(entry.getByText("Matching passages · not AI-written")).toBeVisible();
+    await expect(entry.getByText("Quoted from the sources", { exact: true })).toBeVisible();
     await expect(entry.getByText("AI answers are switched off on this site.")).toBeVisible();
     await expect(entry.getByText(/^AI answer ·/)).toHaveCount(0);
     await expect(entry.getByRole("blockquote").first()).toContainText("Tree EGX-T-H4G9WX");
@@ -92,7 +92,7 @@ test.describe("climate assistant", () => {
     await expect(
       page
         .getByRole("article", { name: "Which trees need attention?" })
-        .getByText(/not AI-written/),
+        .getByText(/Quoted from the sources/),
     ).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Your question" })).toBeVisible();
   });
@@ -137,7 +137,7 @@ test.describe("climate assistant", () => {
     const entry = page.getByRole("article", { name: "What does a paused project mean?" });
     await expect(entry.getByText(/Try again in 20 seconds/)).toBeVisible();
     await entry.getByRole("button", { name: "Try again" }).click();
-    await expect(entry.getByText("Matching passages · not AI-written")).toBeVisible();
+    await expect(entry.getByText("Quoted from the sources", { exact: true })).toBeVisible();
   });
 
   test("the API refuses requests from other sites", async ({ request }) => {

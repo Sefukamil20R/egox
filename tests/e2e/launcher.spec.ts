@@ -50,7 +50,7 @@ test.describe("assistant launcher", () => {
     const panel = page.getByRole("dialog", { name: "Ask the record." });
     await panel.getByRole("button", { name: "Which trees need attention?" }).click();
     const entry = panel.getByRole("article", { name: "Which trees need attention?" });
-    await expect(entry.getByText("Matching passages · not AI-written")).toBeVisible();
+    await expect(entry.getByText("Quoted from the sources", { exact: true })).toBeVisible();
     await expect(
       entry.getByRole("list", { name: "Sources" }).getByRole("link").first(),
     ).toBeVisible();
@@ -116,7 +116,7 @@ test.describe("assistant launcher", () => {
     await launcher(page).click();
     const panel = page.getByRole("dialog", { name: "Ask the record." });
     await panel.getByRole("button", { name: "Which trees need attention?" }).click();
-    await expect(panel.getByText("Matching passages · not AI-written")).toBeVisible();
+    await expect(panel.getByText("Quoted from the sources", { exact: true })).toBeVisible();
 
     const posts: string[] = [];
     page.on("request", (r) => {
@@ -125,7 +125,7 @@ test.describe("assistant launcher", () => {
     await panel.getByRole("button", { name: /Continue in the Climate Assistant/ }).click();
     await expect(page).toHaveURL(/\/assistant$/);
     const entry = page.getByRole("article", { name: "Which trees need attention?" });
-    await expect(entry.getByText("Matching passages · not AI-written")).toBeVisible();
+    await expect(entry.getByText("Quoted from the sources", { exact: true })).toBeVisible();
     expect(posts.filter((url) => url.includes("/api/assistant"))).toEqual([]);
     expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 

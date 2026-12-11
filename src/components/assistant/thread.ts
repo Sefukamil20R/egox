@@ -63,7 +63,7 @@ export async function askAssistant(question: string): Promise<AssistantAnswer> {
 
 export function announcementFor(answer: AssistantAnswer): string {
   if (answer.state === "generated") return "AI answer ready, with sources.";
-  if (answer.state === "passages") return "Matching passages ready. They are not AI-written.";
+  if (answer.state === "passages") return "Passages quoted from the sources are ready.";
   return "No reliable answer in the knowledge base.";
 }
 

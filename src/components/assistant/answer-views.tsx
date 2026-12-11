@@ -172,11 +172,11 @@ export function PassagesAnswer({
     <>
       <div className="flex flex-wrap items-center gap-3">
         <StateLabel tone="text" icon={Quote}>
-          Matching passages · not AI-written
+          Quoted from the sources
         </StateLabel>
         <span className="text-[0.8125rem] text-ink-muted">
-          {PASSAGES_REASON_TEXT[answer.reason]} These are the closest passages, word for word, from{" "}
-          {summarizeSources(answer.passages)}.
+          {PASSAGES_REASON_TEXT[answer.reason]} Here are the closest passages, quoted word for word
+          from {summarizeSources(answer.passages)}.
         </span>
       </div>
       <Layout
