@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  MessageSquareText,
   ArrowRight,
   BookOpenText,
   CircleAlert,
@@ -61,10 +62,6 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
       ?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
   }, [lastId, lastStatus]);
 
-  const notice = info.provider
-    ? "Questions are sent to Google's Gemini API to write answers. On the free tier, Google may use them to improve its products, so please don't include personal details. Nothing is saved on E-GOX."
-    : "Questions are matched against E-GOX's own sources and aren't sent to any AI service. Nothing is saved.";
-
   const sourceTotal =
     info.counts.projects + info.counts.trees + info.counts.guides + info.counts.publications;
   const strip = [
@@ -86,70 +83,26 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
             </p>
           </div>
         ) : (
-          <div className="page-container grid grid-cols-1 gap-12 pt-14 pb-14 md:pt-20 md:pb-20 lg:grid-cols-12 lg:gap-16">
-            <div className="lg:col-span-7">
-              <h1 className="animate-rise font-display text-display-lg font-semibold text-balance md:text-display-xl">
-                Ask the record.
-              </h1>
-              <p className="mt-6 max-w-xl text-lede text-mint">
-                Questions about projects, trees and the climate behind them, answered from
-                E-GOX&apos;s records, its own guides and a short list of reviewed publications.
-                Every answer shows its sources, and says so when they don&apos;t cover a question.
-              </p>
-              <div className="mt-9 animate-rise [animation-delay:120ms]">
-                <Composer
-                  id="question"
-                  tone="dark"
-                  busy={busy}
-                  onAsk={submit}
-                  notice={notice}
-                  ref={composerRef}
-                />
-              </div>
-            </div>
-            <nav
-              aria-label="Example questions"
-              className="animate-rise [animation-delay:200ms] lg:col-span-5 lg:pt-3"
-            >
-              <p className="text-sm font-semibold text-white">Questions it can answer</p>
-              <div className="mt-5 space-y-7">
-                {EXAMPLE_GROUPS.map((group) => (
-                  <section key={group.title} aria-labelledby={`examples-${group.title}`}>
-                    <h2
-                      id={`examples-${group.title}`}
-                      className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-2 text-sm"
-                    >
-                      <span className="font-semibold text-lime">{group.title}</span>
-                      <span className="text-xs text-mint-muted">{group.hint}</span>
-                    </h2>
-                    <ul>
-                      {group.questions.map((q) => (
-                        <li key={q} className="border-b border-white/[0.06]">
-                          <button
-                            type="button"
-                            onClick={() => submit(q)}
-                            className="group flex min-h-12 w-full items-center justify-between gap-4 py-2.5 text-left text-[0.9375rem] text-white/90 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-950"
-                          >
-                            {q}
-                            <ArrowRight
-                              aria-hidden="true"
-                              className="size-4 shrink-0 text-mint-muted transition-[color,transform] duration-200 group-hover:text-lime motion-safe:group-hover:translate-x-0.5"
-                            />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-            </nav>
+          <div className="page-container flex flex-col items-center pt-14 pb-12 text-center md:pt-20 md:pb-16">
+            <span className="flex size-12 animate-rise items-center justify-center rounded-2xl bg-lime text-canopy-950 shadow-glow">
+              <MessageSquareText aria-hidden="true" className="size-5" />
+            </span>
+            <h1 className="mt-6 animate-rise font-display text-display-lg font-semibold text-balance md:text-display-xl">
+              Ask the record.
+            </h1>
+            <p className="mt-6 max-w-2xl text-lede text-mint">
+              Questions about projects, trees and the climate behind them, answered from
+              E-GOX&apos;s records, its own guides and a short list of reviewed publications. Every
+              answer shows its sources, and says so when they don&apos;t cover a question.
+            </p>
           </div>
         )}
         <div className="border-t border-white/[0.08]">
           <dl
             className={cn(
-              "page-container grid grid-cols-2 gap-y-4 md:grid-cols-[repeat(4,auto)_1fr] md:items-center md:gap-x-10",
-              started ? "py-4" : "py-6",
+              started
+                ? "page-container hidden grid-cols-2 gap-y-4 py-4 md:grid md:grid-cols-[repeat(4,auto)_1fr] md:items-center md:gap-x-10"
+                : "page-container grid grid-cols-2 gap-y-4 py-6 md:flex md:flex-wrap md:items-center md:justify-center md:gap-x-10",
             )}
           >
             {strip.map(({ icon: Icon, value, label }) => (
@@ -162,7 +115,12 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
                 </dd>
               </div>
             ))}
-            <div className="col-span-2 text-xs text-mint-muted md:col-span-1 md:text-right">
+            <div
+              className={cn(
+                "col-span-2 text-xs text-mint-muted md:col-span-1",
+                started ? "md:text-right" : "md:w-full md:text-center",
+              )}
+            >
               <dt className="sr-only">How answers are written</dt>
               <dd>
                 {info.provider
@@ -174,6 +132,60 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
         </div>
       </header>
 
+      {!started && (
+        <section aria-label="Ask a question" className="bg-cloud pt-12 pb-20 md:pt-16 md:pb-28">
+          <div className="page-container">
+            <div className="mx-auto max-w-3xl animate-rise [animation-delay:120ms]">
+              <Composer id="question" tone="light" busy={busy} onAsk={submit} ref={composerRef} />
+            </div>
+            <nav
+              aria-label="Example questions"
+              className="mx-auto mt-14 max-w-5xl animate-rise [animation-delay:200ms]"
+            >
+              <p className="text-center text-sm font-semibold text-ink">Questions it can answer</p>
+              <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+                {EXAMPLE_GROUPS.map((group) => (
+                  <section
+                    key={group.title}
+                    aria-labelledby={`examples-${group.title}`}
+                    className="rounded-card border border-line bg-white p-5 shadow-soft sm:p-6"
+                  >
+                    <h2
+                      id={`examples-${group.title}`}
+                      className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-3"
+                    >
+                      <span className="font-display text-lg font-semibold text-ink">
+                        {group.title}
+                      </span>
+                      <span className="text-xs text-ink-muted">{group.hint}</span>
+                    </h2>
+                    <ul className="mt-2">
+                      {group.questions.map((q) => (
+                        <li key={q}>
+                          <button
+                            type="button"
+                            onClick={() => submit(q)}
+                            className="group flex min-h-12 w-full items-center justify-between gap-4 rounded-xl px-3 py-2.5 text-left text-[0.9375rem] text-ink transition-colors outline-none hover:bg-cloud focus-visible:ring-2 focus-visible:ring-canopy-600"
+                          >
+                            <span className="transition-transform duration-300 ease-[var(--ease-out-soft)] motion-safe:group-hover:translate-x-1">
+                              {q}
+                            </span>
+                            <ArrowRight
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-ink-muted transition-[color,transform] duration-200 group-hover:text-canopy-600 motion-safe:group-hover:translate-x-0.5"
+                            />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </nav>
+          </div>
+        </section>
+      )}
+
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>
@@ -181,13 +193,16 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
       {started && (
         <section
           aria-label="Questions and answers"
-          className="min-h-[calc(100dvh-4.5rem)] bg-white pt-10 pb-10 [overflow-anchor:none] md:pt-14"
+          className="min-h-[calc(100dvh-4.5rem)] bg-cloud pt-6 pb-10 [overflow-anchor:none] md:pt-10"
         >
           <div className="page-container">
-            <ol className="space-y-16 md:space-y-20">
+            <ol className="space-y-5 md:space-y-6">
               {entries.map((entry) => (
                 <li key={entry.id} id={entry.id} className="scroll-mt-24 motion-safe:animate-rise">
-                  <article aria-labelledby={`${entry.id}-question`}>
+                  <article
+                    aria-labelledby={`${entry.id}-question`}
+                    className="rounded-[1.75rem] border border-line bg-white px-5 py-6 shadow-soft sm:px-8 sm:py-8 lg:px-10"
+                  >
                     <h2
                       id={`${entry.id}-question`}
                       className="max-w-4xl font-display text-[1.625rem] leading-tight font-semibold text-balance text-ink md:text-[2rem]"
@@ -241,7 +256,7 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
               ))}
             </ol>
           </div>
-          <div className="sticky bottom-0 z-10 mt-12 bg-gradient-to-t from-white via-white to-white/0 pt-8 pb-5">
+          <div className="sticky bottom-0 z-10 mt-8 bg-gradient-to-t from-cloud via-cloud to-cloud/0 pt-8 pb-5">
             <div className="page-container">
               <div className="mx-auto max-w-3xl">
                 <Composer
@@ -249,7 +264,6 @@ export function AssistantDesk({ info, requested }: { info: AssistantInfo; reques
                   tone="light"
                   busy={busy}
                   onAsk={submit}
-                  notice={notice}
                   ref={composerRef}
                 />
               </div>

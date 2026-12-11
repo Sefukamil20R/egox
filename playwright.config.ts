@@ -34,6 +34,23 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",
+    // Tests start as a returning visitor, so the homepage entrance (once per
+    // session) does not sit in front of every test; intro.spec.ts covers it.
+    storageState: {
+      cookies: [
+        {
+          name: "egox_intro",
+          value: "1",
+          domain: "localhost",
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
   },
   projects: [
     { name: "desktop", testIgnore: ADMIN_SPECS, use: { ...devices["Desktop Chrome"] } },

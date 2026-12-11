@@ -8,6 +8,7 @@ import {
   type BoundAction,
   FormResult,
   SelectField,
+  DraftCheckbox,
   SubmitButton,
   TextAreaField,
   TextField,
@@ -98,6 +99,7 @@ export function TreeForm({
 
             <LocationFields form={form} initial={tree} />
 
+            {!tree && <DraftCheckbox defaultChecked={form.value("draft", "") === "on"} />}
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
               <SubmitButton pendingLabel={tree ? "Saving" : "Registering"}>
                 {tree ? "Save details" : "Register tree"}

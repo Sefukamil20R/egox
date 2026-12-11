@@ -1,5 +1,6 @@
 "use client";
 
+import { useDockVisible } from "@/lib/use-dock-visible";
 import { ArrowRight, ArrowUpRight, CircleAlert, RotateCcw, X } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
@@ -40,6 +41,7 @@ export function AssistantLauncher() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const docked = useDockVisible();
   const [provider, setProvider] = useState<ProviderInfo | undefined>(undefined);
   const { entries, busy, announcement, submit, retry } = useAssistantThread();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -83,16 +85,12 @@ export function AssistantLauncher() {
     router.push(FULL_PAGE);
   };
 
-  const notice =
-    provider === undefined
-      ? "Nothing you ask is saved on E-GOX."
-      : provider
-        ? "Questions are sent to Google's Gemini API to write answers; on the free tier Google may use them to improve its products. Please don't include personal details."
-        : "Questions are matched against E-GOX's own sources and aren't sent to any AI service. Nothing is saved.";
-
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="group fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex h-12 items-center gap-2.5 rounded-full bg-canopy-950 pr-2 pl-2 text-sm font-semibold text-white shadow-float ring-1 ring-white/10 transition-[transform,background-color] duration-200 outline-none hover:bg-canopy-900 focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-white data-[state=open]:hidden motion-safe:animate-rise motion-safe:[animation-delay:600ms] motion-safe:hover:-translate-y-0.5 sm:pr-5 md:right-6 md:bottom-6 print:hidden">
+      <Dialog.Trigger
+        data-docked={docked ? "shown" : "hidden"}
+        className="group fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex h-12 items-center gap-2.5 rounded-full bg-canopy-950 pr-2 pl-2 text-sm font-semibold text-white shadow-float ring-1 ring-white/10 transition-[transform,background-color] duration-200 outline-none hover:bg-canopy-900 focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-white data-[state=open]:hidden motion-safe:animate-[rise_0.7s_var(--ease-out-soft)_0.6s_backwards] motion-safe:hover:-translate-y-0.5 max-sm:transition-[translate,opacity,background-color] max-sm:duration-300 max-sm:data-[docked=hidden]:pointer-events-none max-sm:data-[docked=hidden]:translate-y-24 max-sm:data-[docked=hidden]:opacity-0 max-sm:data-[docked=hidden]:focus-visible:pointer-events-auto max-sm:data-[docked=hidden]:focus-visible:translate-y-0 max-sm:data-[docked=hidden]:focus-visible:opacity-100 sm:pr-5 md:right-6 md:bottom-6 print:hidden"
+      >
         <LogoMark tone="dark" className="size-8" />
         <span className="sr-only sm:not-sr-only">Ask the record</span>
         <span className="sr-only"> (opens the climate assistant)</span>
@@ -236,7 +234,6 @@ export function AssistantLauncher() {
               compact
               busy={busy}
               onAsk={submit}
-              notice={notice}
               ref={inputRef}
             />
             <button

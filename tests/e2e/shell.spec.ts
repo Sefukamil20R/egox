@@ -136,7 +136,7 @@ test.describe("navigation", () => {
     await page.goto("/");
     const button = page.getByRole("button", { name: "Menu" });
     await button.click();
-    await expect(page.getByRole("button", { name: "Close" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Close", exact: true })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -184,10 +184,55 @@ test.describe("footer", () => {
 
 test.describe("product language", () => {
   test("no page presents itself as a demo, prototype or unfinished section", async ({ page }) => {
+    // Visits every public page in turn, so it needs longer than one page.
+    test.setTimeout(120_000);
     for (const path of PUBLIC_PAGES) {
       await page.goto(path);
       const text = await page.locator("body").innerText();
       expect(text, path).not.toMatch(/prototype|demo|built in phase|coming soon|lorem/i);
     }
+  });
+});
+
+test.describe("about page", () => {
+  test("answers common questions in an accordion that works from the keyboard", async ({
+    page,
+  }) => {
+    await page.goto("/about#faq");
+    const question = page.getByText("Are E-GOX records independently verified?");
+    await question.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/not an audit or a certification/)).toBeVisible();
+  });
+});
+
+test.describe("search and sharing", () => {
+  test("the sitemap lists every page, project and tree, and robots points to it", async ({
+    request,
+  }) => {
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    expect(sitemap).toContain("/projects/sidama-shade-coffee-agroforestry</loc>");
+    expect(sitemap).toContain("/trees/EGX-T-W4NZ2A</loc>");
+    expect(sitemap).not.toContain("/admin");
+    expect(await (await request.get("/robots.txt")).text()).toMatch(/Sitemap: .*\/sitemap\.xml/);
+  });
+
+  test("a tree page has its own title, canonical address and preview image", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/trees/EGX-T-W4NZ2A");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      "Cordia africana · EGX-T-W4NZ2A · E-GOX",
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/trees\/EGX-T-W4NZ2A$/,
+    );
+    const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const response = await request.get(image!);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/png");
   });
 });

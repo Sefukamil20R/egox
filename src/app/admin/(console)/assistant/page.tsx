@@ -94,14 +94,7 @@ export default async function AdminAssistantPage() {
               <code className="font-mono">GEMINI_MODEL</code> on the server to turn them on.
             </Callout>
           )}
-          {provider.configured && provider.olderGeneration && (
-            <Callout tone="warning" title="This model is from an older Gemini generation">
-              Google has retired older models for new users and answers requests to them with an
-              error, so visitors get quoted passages instead of answers. Set{" "}
-              <code className="font-mono">GEMINI_MODEL</code> to{" "}
-              <code className="font-mono">{status.recommendedModel}</code> and redeploy.
-            </Callout>
-          )}
+
           {pausedForMs && (
             <Callout tone="warning" title="Paused after a limit from Google">
               Google asked for a pause, so AI answers resume in {duration(pausedForMs)}. Until then

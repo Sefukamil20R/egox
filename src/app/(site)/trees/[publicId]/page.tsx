@@ -1,6 +1,8 @@
 import { ArrowRight, ArrowUpRight, ChevronRight, Download, Printer } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { RevealWords } from "@/components/motion/reveal-words";
+import { InView } from "@/components/motion/in-view";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { ProjectLocator } from "@/components/geo/project-locator";
@@ -8,6 +10,7 @@ import { projectHref } from "@/components/projects/links";
 import { ConditionTimeline } from "@/components/trees/condition-timeline";
 import { treeHref } from "@/components/trees/links";
 import { TreeQrTag } from "@/components/trees/tree-qr-tag";
+import { VisitRings } from "@/components/trees/visit-rings";
 import { CategoryLabel } from "@/components/ui/category-label";
 import { Coordinates } from "@/components/ui/provenance";
 import {
@@ -22,6 +25,7 @@ import { TREE_STATUS_INFO } from "@/domain/tree";
 import { describeEditedFields } from "@/domain/admin";
 import { treeRecordHistory } from "@/domain/record-history";
 import { ageLabel, historyEntries } from "@/domain/tree-history";
+import { ringSeed, visitRings } from "@/domain/visit-rings";
 import { getDb } from "@/server/db";
 import { treeQr } from "@/server/qr";
 import { listRecordEdits, listStatusChanges } from "@/server/repositories/status-changes";
@@ -39,9 +43,12 @@ export async function generateMetadata({
 }: PageProps<"/trees/[publicId]">): Promise<Metadata> {
   const tree = await findTree((await params).publicId);
   if (!tree) return { title: "Tree not found" };
+  const description = `Tree ${tree.publicId}: ${tree.species}, planted ${formatCalendarDate(tree.plantedOn)} at ${tree.locality}, ${tree.region}, with its monitoring history visit by visit.`;
   return {
     title: `${tree.species} · ${tree.publicId}`,
-    description: `Tree ${tree.publicId}: ${tree.species}, planted ${formatCalendarDate(tree.plantedOn)} at ${tree.locality}, ${tree.region}, with its monitoring history visit by visit.`,
+    description,
+    alternates: { canonical: `/trees/${tree.publicId}` },
+    openGraph: { title: `${tree.species} · ${tree.publicId} · E-GOX`, description },
   };
 }
 
@@ -79,6 +86,34 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
   // Registration, manual corrections and edits; visits are listed above.
   const recordChanges = treeRecordHistory([], changes, edits);
 
+  const rings = visitRings(tree.plantedOn, tree.events);
+  const ringCaptions = Object.fromEntries(
+    rings.map((ring) => [
+      ring.id,
+      `${formatCalendarDate(ring.date)} · ${TREE_STATUS_INFO[ring.condition].label}`,
+    ]),
+  );
+  const conditionsSeen = [...new Set(rings.map((ring) => ring.condition))];
+  const locator = (
+    <figure>
+      <div className="overflow-hidden rounded-card border border-white/[0.08]">
+        <ProjectLocator
+          location={tree}
+          status={tree.project?.status ?? "in_progress"}
+          zoom={4}
+          labelSize={0.55}
+          className="aspect-[4/3]"
+        />
+      </div>
+      <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-mint">
+        <span>
+          {tree.locality}, {tree.region}
+        </span>
+        <Coordinates value={tree} className="shrink-0 text-mint-muted" />
+      </figcaption>
+    </figure>
+  );
+
   const facts = [
     { term: "Planted", value: formatCalendarDate(tree.plantedOn) },
     { term: "Age", value: ageLabel(tree.plantedOn, today) },
@@ -101,7 +136,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
     <>
       <header className="on-dark relative overflow-hidden canopy-backdrop text-white">
         <div className="page-container grid grid-cols-1 gap-10 pt-8 pb-12 md:pt-10 md:pb-16 lg:grid-cols-12 lg:items-start lg:gap-12">
-          <div className="animate-rise lg:col-span-7">
+          <div className="lg:col-span-7">
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-1.5 text-sm text-mint">
                 <li>
@@ -133,9 +168,6 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
               </ol>
             </nav>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[0.8125rem] text-mint">
-                {tree.publicId}
-              </span>
               <TreeStatusBadge status={tree.status} surface="dark" />
             </div>
             <h1 className="mt-5 font-display text-display-xl font-medium italic">{tree.species}</h1>
@@ -149,23 +181,33 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
               {TREE_STATUS_INFO[tree.status].description}
             </p>
           </div>
-          <figure className="animate-rise [animation-delay:120ms] lg:col-span-5 lg:mt-[3.25rem]">
-            <div className="overflow-hidden rounded-card border border-white/[0.08]">
-              <ProjectLocator
-                location={tree}
-                status={tree.project?.status ?? "in_progress"}
-                zoom={4}
-                labelSize={0.55}
-                className="aspect-[4/3]"
-              />
-            </div>
-            <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-mint">
-              <span>
-                {tree.locality}, {tree.region}
-              </span>
-              <Coordinates value={tree} className="shrink-0 text-mint-muted" />
-            </figcaption>
-          </figure>
+          <div className="lg:col-span-5 lg:mt-6">
+            {rings.length > 0 ? (
+              <figure className="mx-auto max-w-[22rem]">
+                <VisitRings
+                  rings={rings}
+                  seed={ringSeed(tree.publicId)}
+                  captions={ringCaptions}
+                  interactive
+                  delay={0.25}
+                  label={`Visit rings: ${rings.length} ${rings.length === 1 ? "visit" : "visits"} from ${formatCalendarDate(rings[0]!.date)} to ${formatCalendarDate(rings.at(-1)!.date)}, one ring per visit, outermost is the latest`}
+                />
+                <figcaption className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[0.8125rem] text-mint-muted">
+                  <span className="w-full text-center text-mint">
+                    One ring per visit, from planting day at the centre to the latest outside.
+                  </span>
+                  {conditionsSeen.map((condition) => (
+                    <span key={condition} className="inline-flex items-center gap-1.5">
+                      <StatusDot tone={TREE_STATUS_TONE[condition]} surface="dark" />
+                      {TREE_STATUS_INFO[condition].label}
+                    </span>
+                  ))}
+                </figcaption>
+              </figure>
+            ) : (
+              locator
+            )}
+          </div>
         </div>
         <div className="border-t border-white/[0.08]">
           <dl className="page-container grid grid-cols-2 gap-px md:grid-cols-4">
@@ -186,7 +228,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
               id="condition-heading"
               className="font-display text-display-md font-semibold text-ink"
             >
-              Condition over time
+              <RevealWords text="Condition over time" />
             </h2>
             <ConditionTimeline
               plantedOn={tree.plantedOn}
@@ -199,12 +241,15 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
           <section aria-labelledby="visits-heading">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id="visits-heading" className="font-display text-display-md font-semibold">
-                Visit by visit
+                <RevealWords text="Visit by visit" />
               </h2>
               {entries.length > 1 && <p className="text-sm text-ink-muted">Newest first</p>}
             </div>
             {entries.length > 0 ? (
-              <ol className="mt-8 ml-1.5 border-l border-line-strong pl-7">
+              <InView
+                as="ol"
+                className="reveal-stagger mt-8 ml-1.5 border-l border-line-strong pl-7"
+              >
                 {entries.map((entry, index) => {
                   const year = entry.observedOn.slice(0, 4);
                   const firstOfYear = year !== entries[index - 1]?.observedOn.slice(0, 4);
@@ -265,7 +310,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                     </li>
                   );
                 })}
-              </ol>
+              </InView>
             ) : (
               <p className="mt-6 rounded-2xl bg-cloud px-5 py-6 text-[0.9375rem] text-ink-soft">
                 No monitoring visits have been recorded yet. The first check-up will appear here
@@ -315,6 +360,17 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
         </div>
 
         <aside aria-label="Tree tag and details" className="space-y-4 lg:col-span-5 xl:col-span-4">
+          {rings.length > 0 && (
+            <section
+              aria-labelledby="place-heading"
+              className="on-dark rounded-card bg-canopy-950 p-4 text-white"
+            >
+              <h2 id="place-heading" className="mb-3 px-1 text-sm font-semibold text-white">
+                Where it grows
+              </h2>
+              {locator}
+            </section>
+          )}
           <section
             aria-labelledby="tag-heading"
             className="flex flex-col items-center rounded-card bg-cloud p-6 text-center"
@@ -430,12 +486,15 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                 />
               </Link>
             </div>
-            <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <InView
+              as="ul"
+              className="reveal-stagger mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {siblings.map((other) => (
                 <li key={other.id}>
                   <Link
                     href={treeHref(other.publicId)}
-                    className="group flex h-full items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-soft transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0"
+                    className="group flex h-full items-center justify-between gap-4 rounded-2xl border border-transparent bg-white p-5 shadow-soft transition-[translate,box-shadow,border-color] duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-0.5 hover:border-canopy-600/20 hover:shadow-float motion-reduce:hover:translate-y-0"
                   >
                     <span className="min-w-0">
                       <span className="block font-mono text-xs text-ink-muted">
@@ -453,7 +512,7 @@ export default async function TreePage({ params }: PageProps<"/trees/[publicId]"
                   </Link>
                 </li>
               ))}
-            </ul>
+            </InView>
           </div>
         </section>
       )}

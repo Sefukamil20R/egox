@@ -140,7 +140,11 @@ export function GeneratedAnswer({
               </div>
             )}
             <Button type="button" variant="outline" size="sm" onClick={copy} className="mt-6">
-              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              {copied ? (
+                <Check aria-hidden="true" className="motion-safe:animate-[plant_0.35s_ease-out]" />
+              ) : (
+                <Copy aria-hidden="true" />
+              )}
               <span aria-live="polite">
                 {copied ? "Copied with sources" : "Copy answer with sources"}
               </span>

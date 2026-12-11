@@ -10,7 +10,8 @@ type Props = {
   busy: boolean;
   onAsk: (question: string) => void;
   /** Explains where questions go; linked to the input with aria-describedby. */
-  notice: string;
+  /** Optional line under the box; the length counter shows here when needed. */
+  notice?: string;
   id: string;
   /** Smaller, flatter box for the floating panel. */
   compact?: boolean;
@@ -65,7 +66,11 @@ export const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer
               submit();
             }
           }}
-          aria-describedby={`${id}-notice${tooLong ? ` ${id}-length` : ""}`}
+          aria-describedby={
+            [notice ? `${id}-notice` : "", tooLong ? `${id}-length` : ""]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
           aria-invalid={tooLong || undefined}
           placeholder={
             compact
@@ -108,7 +113,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer
           dark ? "text-mint-muted" : "text-ink-muted",
         )}
       >
-        <p id={`${id}-notice`}>{notice}</p>
+        {notice && <p id={`${id}-notice`}>{notice}</p>}
         {value.length > QUESTION_MAX_LENGTH - 100 && (
           <p
             id={`${id}-length`}

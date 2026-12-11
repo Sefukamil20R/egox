@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import {
   deleteProjectAction,
   projectStatusAction,
+  projectVisibilityAction,
   removeTreeFromProjectAction,
   updateProjectAction,
 } from "@/app/admin/actions";
 import { ConfirmAction } from "@/components/admin/confirm-action";
+import { VisibilityForm } from "@/components/admin/visibility-form";
 import { ChangeLog } from "@/components/admin/change-log";
 import { SuccessNotice } from "@/components/admin/notice";
 import { AdminPageHeader, AdminSection } from "@/components/admin/page-header";
@@ -24,9 +26,12 @@ import { getProjectBySlug } from "@/server/repositories/projects";
 import { listRecordEdits, listStatusChanges } from "@/server/repositories/status-changes";
 import { listTreesForProject } from "@/server/repositories/trees";
 
+/** The dashboard sees drafts as well as published records. */
+const ALL = { includeDrafts: true };
+
 async function load(slug: string) {
   if (!projectSlugSchema.safeParse(slug).success) return null;
-  return getProjectBySlug(await getDb(), slug);
+  return getProjectBySlug(await getDb(), slug, ALL);
 }
 
 export async function generateMetadata({
@@ -50,7 +55,7 @@ export default async function AdminProjectPage({
   const [changes, edits, trees] = await Promise.all([
     listStatusChanges(db, record),
     listRecordEdits(db, record),
-    listTreesForProject(db, project.id),
+    listTreesForProject(db, project.id, ALL),
   ]);
 
   return (
@@ -66,17 +71,25 @@ export default async function AdminProjectPage({
           </span>
         }
         actions={
-          <Button asChild variant="outline">
-            <Link href={`/projects/${project.slug}`} target="_blank">
-              View public page
-              <ExternalLink aria-hidden="true" />
-            </Link>
-          </Button>
+          project.published ? (
+            <Button asChild variant="outline">
+              <Link href={`/projects/${project.slug}`} target="_blank">
+                View public page
+                <ExternalLink aria-hidden="true" />
+              </Link>
+            </Button>
+          ) : (
+            <span className="inline-flex h-11 items-center rounded-full bg-cloud px-4 text-sm font-semibold text-ink-soft">
+              Draft: not on the public site
+            </span>
+          )
         }
       >
         {created ? (
           <SuccessNotice>
-            {project.name} was created. Its public page and map marker are live.
+            {project.published
+              ? `${project.name} was created. Its public page and map marker are live.`
+              : `${project.name} was saved as a draft. Publish it when the record is ready.`}
           </SuccessNotice>
         ) : null}
       </AdminPageHeader>
@@ -89,6 +102,15 @@ export default async function AdminProjectPage({
         </AdminSection>
 
         <div className="flex flex-col gap-10 lg:col-span-5">
+          <AdminSection id="visibility" title="Visibility">
+            <div className="rounded-panel border border-line bg-white p-5 sm:p-6">
+              <VisibilityForm
+                action={projectVisibilityAction.bind(null, project.slug)}
+                published={project.published}
+                kind="project"
+              />
+            </div>
+          </AdminSection>
           <AdminSection
             id="status"
             title="Status"

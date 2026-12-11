@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   correctTreeStatusAction,
+  treeVisibilityAction,
   deleteTreeAction,
   recordVisitAction,
   updateTreeAction,
 } from "@/app/admin/actions";
 import { ConfirmAction } from "@/components/admin/confirm-action";
 import { SuccessNotice } from "@/components/admin/notice";
+import { VisibilityForm } from "@/components/admin/visibility-form";
 import { AdminPageHeader, AdminSection } from "@/components/admin/page-header";
 import { TreeCorrectionForm, TreeForm, VisitForm } from "@/components/admin/tree-forms";
 import { TreeHistory } from "@/components/admin/tree-history";
@@ -25,9 +27,12 @@ import { treeStatusBasis } from "@/server/repositories/record-writes";
 import { listRecordEdits, listStatusChanges } from "@/server/repositories/status-changes";
 import { getTreeProfile } from "@/server/repositories/trees";
 
+/** The dashboard sees drafts as well as published records. */
+const ALL = { includeDrafts: true };
+
 async function load(publicId: string) {
   if (!treePublicIdSchema.safeParse(publicId).success) return null;
-  return getTreeProfile(await getDb(), publicId);
+  return getTreeProfile(await getDb(), publicId, ALL);
 }
 
 export async function generateMetadata({
@@ -53,11 +58,13 @@ export default async function AdminTreePage({
   const [changes, edits, projects] = await Promise.all([
     listStatusChanges(db, record),
     listRecordEdits(db, record),
-    listProjects(db),
+    listProjects(db, {}, ALL),
   ]);
   const today = todayCalendarDate();
   const basis = await treeStatusBasis(db, tree);
   const history = treeRecordHistory(tree.events, changes, edits);
+  const projectIsDraft =
+    tree.projectId !== null && projects.some((p) => p.id === tree.projectId && !p.published);
 
   return (
     <>
@@ -81,12 +88,18 @@ export default async function AdminTreePage({
         }
         actions={
           <>
-            <Button asChild variant="outline">
-              <Link href={`/trees/${tree.publicId}`} target="_blank">
-                Public profile
-                <ExternalLink aria-hidden="true" />
-              </Link>
-            </Button>
+            {tree.published && !projectIsDraft ? (
+              <Button asChild variant="outline">
+                <Link href={`/trees/${tree.publicId}`} target="_blank">
+                  Public profile
+                  <ExternalLink aria-hidden="true" />
+                </Link>
+              </Button>
+            ) : (
+              <span className="inline-flex h-11 items-center rounded-full bg-cloud px-4 text-sm font-semibold text-ink-soft">
+                Draft: not on the public site
+              </span>
+            )}
             <Button asChild variant="outline">
               <Link href={`/trees/${tree.publicId}/tag`} target="_blank">
                 <Printer aria-hidden="true" />
@@ -98,7 +111,9 @@ export default async function AdminTreePage({
       >
         {created ? (
           <SuccessNotice>
-            Tree {tree.publicId} was registered. Its public profile and QR code are ready.
+            {tree.published
+              ? `Tree ${tree.publicId} was registered. Its public profile and QR code are ready.`
+              : `Tree ${tree.publicId} was saved as a draft. Publish it when the record is ready.`}
           </SuccessNotice>
         ) : null}
         {visitDeleted ? (
@@ -109,72 +124,85 @@ export default async function AdminTreePage({
         ) : null}
       </AdminPageHeader>
 
-      <div className="admin-container grid grid-cols-1 gap-10 py-8 md:py-10 lg:grid-cols-12">
-        <div className="flex flex-col gap-10 lg:col-span-7">
-          <AdminSection
-            id="visit"
-            title="Record a visit"
-            description={`Planted ${formatCalendarDate(tree.plantedOn)}. ${tree.events.length} ${tree.events.length === 1 ? "visit" : "visits"} recorded.`}
-          >
-            <div className="rounded-panel border border-line bg-white p-5 sm:p-7">
-              <VisitForm
-                action={recordVisitAction.bind(null, tree.publicId)}
-                plantedOn={tree.plantedOn}
-                today={today}
-              />
-            </div>
-          </AdminSection>
-
-          <AdminSection
-            id="history"
-            title="History"
-            description="Visits, registration, status corrections and edits, newest first."
-          >
-            <TreeHistory entries={history} publicId={tree.publicId} />
-          </AdminSection>
-        </div>
-
-        <div className="flex flex-col gap-10 lg:col-span-5">
-          <AdminSection id="status" title="Status">
-            <div className="flex flex-col gap-6 rounded-panel border border-line bg-white p-5 sm:p-6">
-              <div className="flex flex-col items-start gap-2">
-                <TreeStatusBadge status={tree.status} />
-                <p className="text-sm leading-relaxed text-ink-soft">
-                  {basis.kind === "visit"
-                    ? `Set by the visit on ${formatCalendarDate(basis.date)}, the most recent information.`
-                    : basis.kind === "correction"
-                      ? `Set by a status correction on ${formatCalendarDate(basis.date)}, the most recent information.`
-                      : "As registered. No visit or correction has been recorded since."}
-                </p>
-              </div>
-              <div className="border-t border-line pt-5">
-                <p className="mb-4 text-[0.8125rem] leading-relaxed text-ink-muted">
-                  Correct the status only when no visit explains the change, for example a reported
-                  loss. Otherwise, record a visit.
-                </p>
-                <TreeCorrectionForm
-                  action={correctTreeStatusAction.bind(null, tree.publicId)}
-                  tree={tree}
+      <div className="admin-container flex flex-col gap-12 py-8 md:py-10">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <AdminSection
+              id="visit"
+              title="Record a visit"
+              description={`Planted ${formatCalendarDate(tree.plantedOn)}. ${tree.events.length} ${tree.events.length === 1 ? "visit" : "visits"} recorded.`}
+            >
+              <div className="rounded-panel border border-line bg-white p-5 sm:p-7">
+                <VisitForm
+                  action={recordVisitAction.bind(null, tree.publicId)}
+                  plantedOn={tree.plantedOn}
+                  today={today}
                 />
               </div>
-            </div>
-          </AdminSection>
+            </AdminSection>
+          </div>
+          <div className="flex flex-col gap-10 lg:col-span-5">
+            <AdminSection id="visibility" title="Visibility">
+              <div className="rounded-panel border border-line bg-white p-5 sm:p-6">
+                <VisibilityForm
+                  action={treeVisibilityAction.bind(null, tree.publicId)}
+                  published={tree.published}
+                  kind="tree"
+                  hiddenByProject={projectIsDraft}
+                />
+              </div>
+            </AdminSection>
+            <AdminSection id="status" title="Status">
+              <div className="flex flex-col gap-6 rounded-panel border border-line bg-white p-5 sm:p-6">
+                <div className="flex flex-col items-start gap-2">
+                  <TreeStatusBadge status={tree.status} />
+                  <p className="text-sm leading-relaxed text-ink-soft">
+                    {basis.kind === "visit"
+                      ? `Set by the visit on ${formatCalendarDate(basis.date)}, the most recent information.`
+                      : basis.kind === "correction"
+                        ? `Set by a status correction on ${formatCalendarDate(basis.date)}, the most recent information.`
+                        : "As registered. No visit or correction has been recorded since."}
+                  </p>
+                </div>
+                <div className="border-t border-line pt-5">
+                  <p className="mb-4 text-[0.8125rem] leading-relaxed text-ink-muted">
+                    Correct the status only when no visit explains the change, for example a
+                    reported loss. Otherwise, record a visit.
+                  </p>
+                  <TreeCorrectionForm
+                    action={correctTreeStatusAction.bind(null, tree.publicId)}
+                    tree={tree}
+                  />
+                </div>
+              </div>
+            </AdminSection>
+          </div>
+        </div>
 
-          <AdminSection
-            id="details"
-            title="Details"
-            description="The tree ID and its QR code never change."
-          >
-            <div className="rounded-panel border border-line bg-white p-5 sm:p-6">
-              <TreeForm
-                action={updateTreeAction.bind(null, tree.publicId)}
-                tree={tree}
-                projects={projects.map((p) => ({ id: p.id, name: p.name }))}
-                today={today}
-              />
-            </div>
-          </AdminSection>
+        <AdminSection
+          id="details"
+          title="Details"
+          description="The tree ID and its QR code never change."
+        >
+          <div className="rounded-panel border border-line bg-white p-5 sm:p-7 lg:p-8">
+            <TreeForm
+              action={updateTreeAction.bind(null, tree.publicId)}
+              tree={tree}
+              projects={projects.map((p) => ({ id: p.id, name: p.name }))}
+              today={today}
+            />
+          </div>
+        </AdminSection>
 
+        <AdminSection
+          id="history"
+          title="History"
+          description="Visits, registration, status corrections and edits, newest first."
+        >
+          <TreeHistory entries={history} publicId={tree.publicId} />
+        </AdminSection>
+
+        <div className="max-w-xl">
           <AdminSection
             id="delete"
             title="Delete tree"

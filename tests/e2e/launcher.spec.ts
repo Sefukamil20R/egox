@@ -11,6 +11,23 @@ const launcher = (page: import("@playwright/test").Page) =>
   page.getByRole("button", { name: /opens the climate assistant/ });
 
 test.describe("assistant launcher", () => {
+  test("on phones, floating buttons step aside while reading down and return on scroll up", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Phones only: wide screens keep the launcher in its corner");
+    await page.goto("/projects");
+    const switcher = page.getByRole("link", { name: "Show map" });
+    await expect(launcher(page)).toHaveAttribute("data-docked", "shown");
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(launcher(page)).toHaveAttribute("data-docked", "hidden");
+    await expect(switcher).toHaveAttribute("data-docked", "hidden");
+    await expect(launcher(page)).toHaveCSS("opacity", "0");
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect(launcher(page)).toHaveAttribute("data-docked", "shown");
+    await expect(switcher).toHaveAttribute("data-docked", "shown");
+  });
+
   test("opens from the keyboard, focuses the question, and closes with Escape", async ({
     page,
   }) => {
@@ -84,7 +101,6 @@ test.describe("assistant launcher", () => {
     await page.goto("/about");
     await launcher(page).click();
     const panel = page.getByRole("dialog", { name: "Ask the record." });
-    await expect(panel.getByText(/sent to Google's Gemini API/)).toBeVisible();
     const box = panel.getByRole("textbox", { name: "Your question" });
     await box.fill("What is agroforestry?");
     await box.press("Enter");
@@ -143,7 +159,8 @@ test.describe("assistant launcher", () => {
   test("opens without motion when reduced motion is preferred", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    expect(await launcher(page).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    await expect(launcher(page)).toBeVisible();
+    await expect(launcher(page)).toHaveCSS("animation-name", "none");
     await launcher(page).click();
     const panel = page.getByRole("dialog", { name: "Ask the record." });
     await expect(panel).toBeVisible();

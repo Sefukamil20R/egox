@@ -8,7 +8,6 @@ import {
 import { recordPassages } from "@/server/assistant/record-passages";
 import type { Database } from "@/server/db/connection";
 import { getServerEnv } from "@/server/env";
-import { RECOMMENDED_GEMINI_MODEL } from "@/server/env.schema";
 
 /**
  * What the management dashboard shows about the climate assistant. It never
@@ -16,9 +15,7 @@ import { RECOMMENDED_GEMINI_MODEL } from "@/server/env.schema";
  */
 export type AssistantStatus = {
   provider:
-    | { configured: true; name: "Gemini"; model: string; olderGeneration: boolean }
-    | { configured: false; reason: string };
-  recommendedModel: string;
+    { configured: true; name: "Gemini"; model: string } | { configured: false; reason: string };
   limits: { maxPerMinute: number; maxPerDay: number };
   callsToday: number;
   /** After a 429 from Google: how long AI answers stay paused, in milliseconds. */
@@ -37,11 +34,6 @@ export type AssistantStatus = {
   }[];
 };
 
-/** Gemini 1.x and 2.x models are being retired; Google answers 404 for retired ones. */
-export function isOlderGeminiGeneration(model: string): boolean {
-  return /^(models\/)?gemini-[12]\./.test(model);
-}
-
 export async function loadAssistantStatus(
   db: Database,
   now = Date.now(),
@@ -54,10 +46,8 @@ export async function loadAssistantStatus(
           configured: true,
           name: "Gemini",
           model: env.gemini.model,
-          olderGeneration: isOlderGeminiGeneration(env.gemini.model),
         }
       : { configured: false, reason: env.gemini.reason },
-    recommendedModel: RECOMMENDED_GEMINI_MODEL,
     limits: env.assistantLimits,
     callsToday,
     pausedForMs: ((until) => (until ? until - now : null))(geminiPausedUntil(now)),

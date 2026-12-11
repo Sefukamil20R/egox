@@ -48,7 +48,7 @@ const generated = {
 };
 
 test.describe("climate assistant", () => {
-  test("is in the main navigation and explains where questions go", async ({ page }) => {
+  test("is in the main navigation and says how answers are written", async ({ page }) => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Main" });
     if (await nav.isVisible()) {
@@ -58,7 +58,6 @@ test.describe("climate assistant", () => {
     }
     await expect(page).toHaveURL(/\/assistant$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Ask the record.");
-    await expect(page.getByText(/aren't sent to any AI service/).first()).toBeVisible();
     await expect(page.getByText("AI writing is off")).toBeVisible();
   });
 

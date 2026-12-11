@@ -39,7 +39,7 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-white/[0.08]">
-        <div className="page-container flex flex-col gap-2 py-6 text-sm text-mint-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="page-container flex flex-col gap-2 pt-6 pb-24 text-sm text-mint-muted sm:flex-row sm:items-center sm:justify-between sm:pb-6">
           <p>© {COPYRIGHT_YEAR} E-GOX. All rights reserved.</p>
           <p>Ethiopia Green Opportunity Exchange</p>
         </div>

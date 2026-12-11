@@ -7,6 +7,7 @@ import {
   Sprout,
   TreeDeciduous,
 } from "lucide-react";
+import { MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -28,38 +29,60 @@ function active(pathname: string, item: (typeof ITEMS)[number]) {
 export function AdminNav({ layout }: { layout: "sidebar" | "bar" }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Management">
-      <ul
-        className={cn(layout === "sidebar" ? "flex flex-col gap-1" : "flex gap-1 overflow-x-auto")}
-      >
-        {ITEMS.map((item) => {
-          const current = active(pathname, item);
-          const Icon = item.icon;
-          return (
-            <li key={item.href} className="shrink-0">
-              <Link
-                href={item.href}
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-3 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime",
-                  layout === "sidebar"
-                    ? "h-10 rounded-xl px-3 text-[0.9375rem]"
-                    : "h-9 rounded-full px-3.5 text-sm",
-                  current
-                    ? "bg-white/[0.1] text-white"
-                    : "text-mint hover:bg-white/[0.04] hover:text-white",
+    <MotionConfig reducedMotion="user">
+      <nav aria-label="Management">
+        <ul
+          className={cn(
+            layout === "sidebar" ? "flex flex-col gap-1" : "flex gap-1 overflow-x-auto",
+          )}
+        >
+          {ITEMS.map((item) => {
+            const current = active(pathname, item);
+            const Icon = item.icon;
+            return (
+              <li key={item.href} className="relative shrink-0">
+                {current && (
+                  <motion.span
+                    layoutId={`admin-nav-${layout}`}
+                    aria-hidden="true"
+                    transition={{ type: "spring", stiffness: 520, damping: 42, mass: 0.7 }}
+                    className={cn(
+                      "absolute inset-0 bg-white/[0.1]",
+                      layout === "sidebar" ? "rounded-xl" : "rounded-full",
+                    )}
+                  >
+                    {layout === "sidebar" && (
+                      <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-lime" />
+                    )}
+                  </motion.span>
                 )}
-              >
-                <Icon
-                  aria-hidden="true"
-                  className={cn("size-4", current ? "text-lime" : "text-mint-muted")}
-                />
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+                <Link
+                  href={item.href}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "group relative flex items-center gap-3 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime",
+                    layout === "sidebar"
+                      ? "h-10 rounded-xl px-3 text-[0.9375rem]"
+                      : "h-9 rounded-full px-3.5 text-sm",
+                    current ? "text-white" : "text-mint hover:bg-white/[0.04] hover:text-white",
+                  )}
+                >
+                  <Icon
+                    aria-hidden="true"
+                    className={cn(
+                      "size-4 transition-[color,translate] duration-200",
+                      current
+                        ? "text-lime"
+                        : "text-mint-muted group-hover:text-mint motion-safe:group-hover:translate-x-0.5",
+                    )}
+                  />
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </MotionConfig>
   );
 }

@@ -212,7 +212,7 @@ export default async function OverviewPage() {
                 <li key={`${item.tree.publicId}-${item.at}`}>
                   <Link
                     href={`/admin/trees/${item.tree.publicId}`}
-                    className="group grid grid-cols-[auto_1fr] gap-x-3 px-5 py-4 transition-colors hover:bg-cloud/60"
+                    className="group row-accent grid grid-cols-[auto_1fr] gap-x-3 px-5 py-4 transition-colors hover:bg-cloud/60"
                   >
                     <ClipboardPlus aria-hidden="true" className="mt-0.5 size-4 text-canopy-600" />
                     <span className="flex min-w-0 flex-col gap-1">
@@ -300,7 +300,7 @@ function AttentionRow<T extends string>({
     <li>
       <Link
         href={href}
-        className="group flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-cloud/60 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+        className="group row-accent flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-cloud/60 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
       >
         <span className="flex min-w-0 flex-col gap-1.5">
           <span className="flex flex-wrap items-center gap-2">

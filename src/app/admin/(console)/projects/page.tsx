@@ -13,6 +13,9 @@ import { requireAdmin } from "@/server/admin/session";
 import { getDb } from "@/server/db";
 import { listProjects } from "@/server/repositories/projects";
 
+/** The dashboard sees drafts as well as published records. */
+const ALL = { includeDrafts: true };
+
 export const metadata: Metadata = { title: "Projects" };
 
 export default async function AdminProjectsPage({ searchParams }: PageProps<"/admin/projects">) {
@@ -22,8 +25,8 @@ export default async function AdminProjectsPage({ searchParams }: PageProps<"/ad
   const filters = parseProjectFilters(query);
   const db = await getDb();
   const [projects, total] = await Promise.all([
-    listProjects(db, { query: filters.query, status: filters.status }),
-    listProjects(db).then((all) => all.length),
+    listProjects(db, { query: filters.query, status: filters.status }, ALL),
+    listProjects(db, {}, ALL).then((all) => all.length),
   ]);
   const filtered = Boolean(filters.query || filters.status);
 
@@ -91,7 +94,7 @@ export default async function AdminProjectsPage({ searchParams }: PageProps<"/ad
                 {projects.map((project) => (
                   <tr
                     key={project.slug}
-                    className="relative flex flex-col gap-2 px-5 py-4 transition-colors focus-within:bg-cloud/60 hover:bg-cloud/60 md:table-row md:p-0"
+                    className="row-accent relative flex flex-col gap-2 px-5 py-4 transition-colors focus-within:bg-cloud/60 hover:bg-cloud/60 md:table-row md:p-0"
                   >
                     <th scope="row" className="font-normal md:px-5 md:py-4">
                       <Link
@@ -100,6 +103,11 @@ export default async function AdminProjectsPage({ searchParams }: PageProps<"/ad
                       >
                         {project.name}
                       </Link>
+                      {!project.published && (
+                        <span className="ml-2 inline-flex h-5 items-center rounded-full bg-cloud-strong px-2 align-middle text-[0.6875rem] font-semibold text-ink-soft">
+                          Draft
+                        </span>
+                      )}
                       <span className="mt-0.5 block text-[0.8125rem] text-ink-muted">
                         {PROJECT_CATEGORY_INFO[project.category].label} · {project.locality},{" "}
                         {project.region}

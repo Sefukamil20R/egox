@@ -163,3 +163,29 @@ test.describe("tree addresses", () => {
     expect((await request.get("/trees/EGX-T-ZZZZZZ/tag")).status()).toBe(404);
   });
 });
+
+test.describe("visit rings", () => {
+  test("a tree profile draws one ring per visit and steps through them with the keyboard", async ({
+    page,
+  }) => {
+    await page.goto("/trees/EGX-T-W4NZ2A");
+    const rings = page.getByRole("group", { name: /^Visit rings: 6 visits from 28 Jun 2024/ });
+    await expect(rings).toBeVisible();
+    await expect(rings.locator("path")).toHaveCount(6);
+    await rings.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByText("10 Dec 2025 · Healthy", { exact: true })).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByText("15 Jun 2025 · Healthy", { exact: true })).toBeVisible();
+  });
+
+  test("the tree directory shows each tree as a card with its visits, oldest to latest", async ({
+    page,
+  }) => {
+    await page.goto("/trees");
+    const card = page.getByRole("listitem").filter({ hasText: "EGX-T-W4NZ2A" });
+    const summary = card.getByRole("img", { name: /^6 visits: planted, .*healthy$/ });
+    await expect(summary).toBeVisible();
+    await expect(summary.locator("span.rounded-full")).toHaveCount(6);
+  });
+});

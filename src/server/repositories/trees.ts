@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, type Column, count, eq, max, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, type Column, count, eq, isNull, max, or, sql, type SQL } from "drizzle-orm";
 import { toLikePattern } from "@/domain/project-filters";
 import type { TreeFilters } from "@/domain/tree-filters";
 import type {
@@ -11,6 +11,15 @@ import type {
 } from "@/domain/records";
 import type { Database } from "@/server/db/connection";
 import { monitoringEvents, projects, trees } from "@/server/db/schema";
+import type { Visibility } from "./projects";
+
+/** Public view: the tree is published and so is its project, if it has one. */
+function publicTree(): SQL {
+  return and(
+    eq(trees.published, true),
+    or(isNull(trees.projectId), eq(projects.published, true)),
+  ) as SQL;
+}
 
 type TreeRow = typeof trees.$inferSelect;
 type EventRow = typeof monitoringEvents.$inferSelect;
@@ -38,8 +47,13 @@ const projectSummaryColumns = {
  * Trees with a summary of their project and of their monitoring, by public ID.
  * The text query matches ID, species, common name, place, project and planter.
  */
-export async function listTrees(db: Database, filters: TreeFilters = {}): Promise<TreeListItem[]> {
+export async function listTrees(
+  db: Database,
+  filters: TreeFilters = {},
+  { includeDrafts = false }: Visibility = {},
+): Promise<TreeListItem[]> {
   const conditions: SQL[] = [];
+  if (!includeDrafts) conditions.push(publicTree());
   if (filters.status) conditions.push(eq(trees.status, filters.status));
   if (filters.region) conditions.push(eq(trees.region, filters.region));
   if (filters.project) conditions.push(eq(projects.slug, filters.project));
@@ -81,7 +95,11 @@ export async function listTrees(db: Database, filters: TreeFilters = {}): Promis
 }
 
 /** A project's trees in planting order, with how often and how recently each was visited. */
-export async function listTreesForProject(db: Database, projectId: string): Promise<ProjectTree[]> {
+export async function listTreesForProject(
+  db: Database,
+  projectId: string,
+  { includeDrafts = false }: Visibility = {},
+): Promise<ProjectTree[]> {
   const rows = await db
     .select({
       tree: trees,
@@ -90,7 +108,11 @@ export async function listTreesForProject(db: Database, projectId: string): Prom
     })
     .from(trees)
     .leftJoin(monitoringEvents, eq(monitoringEvents.treeId, trees.id))
-    .where(eq(trees.projectId, projectId))
+    .where(
+      includeDrafts
+        ? eq(trees.projectId, projectId)
+        : and(eq(trees.projectId, projectId), eq(trees.published, true)),
+    )
     .groupBy(trees.id)
     .orderBy(asc(trees.plantedOn), asc(trees.publicId));
   return rows.map(({ tree, visitCount, lastObservedOn }) => ({
@@ -101,12 +123,20 @@ export async function listTreesForProject(db: Database, projectId: string): Prom
 }
 
 /** Full public profile: the tree, its project summary and its dated monitoring history. */
-export async function getTreeProfile(db: Database, publicId: string): Promise<TreeProfile | null> {
+export async function getTreeProfile(
+  db: Database,
+  publicId: string,
+  { includeDrafts = false }: Visibility = {},
+): Promise<TreeProfile | null> {
   const [row] = await db
     .select({ tree: trees, project: projectSummaryColumns })
     .from(trees)
     .leftJoin(projects, eq(trees.projectId, projects.id))
-    .where(eq(trees.publicId, publicId))
+    .where(
+      includeDrafts
+        ? eq(trees.publicId, publicId)
+        : and(eq(trees.publicId, publicId), publicTree()),
+    )
     .limit(1);
   if (!row) return null;
 

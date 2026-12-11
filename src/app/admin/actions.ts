@@ -21,8 +21,10 @@ import {
   saveNewProject,
   saveNewTree,
   saveProject,
+  saveProjectVisibility,
   type SaveResult,
   saveTree,
+  saveTreeVisibility,
   saveVisit,
 } from "@/server/admin/records";
 import { requireAdmin } from "@/server/admin/session";
@@ -220,4 +222,26 @@ export async function deleteVisitAction(
   if (!result.ok) return toState(result, fields);
   refreshEverywhere();
   redirect(`/admin/trees/${parsed.data}?visit-deleted=1#history`);
+}
+
+export async function projectVisibilityAction(
+  slug: string,
+  _previous: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  await requireAdmin();
+  const parsed = projectSlugSchema.safeParse(slug);
+  if (!parsed.success) return missing(formFields(formData));
+  return run(formData, async (fields) => saveProjectVisibility(await getDb(), parsed.data, fields));
+}
+
+export async function treeVisibilityAction(
+  publicId: string,
+  _previous: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  await requireAdmin();
+  const parsed = treePublicIdSchema.safeParse(publicId);
+  if (!parsed.success) return missing(formFields(formData));
+  return run(formData, async (fields) => saveTreeVisibility(await getDb(), parsed.data, fields));
 }

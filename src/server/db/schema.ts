@@ -69,6 +69,8 @@ export const projects = sqliteTable(
     longitude: real("longitude").notNull(),
     startDate: text("start_date"),
     endDate: text("end_date"),
+    /** Drafts are visible only in the dashboard until published. */
+    published: integer("published", { mode: "boolean" }).notNull().default(true),
     ...timestamps,
   },
   (t) => [
@@ -96,6 +98,8 @@ export const trees = sqliteTable(
     longitude: real("longitude").notNull(),
     contributorName: text("contributor_name").notNull(),
     status: text("status", { enum: TREE_STATUSES }).notNull(),
+    /** Drafts are visible only in the dashboard until published. */
+    published: integer("published", { mode: "boolean" }).notNull().default(true),
     ...timestamps,
   },
   (t) => [

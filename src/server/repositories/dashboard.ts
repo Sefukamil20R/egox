@@ -16,6 +16,9 @@ import { monitoringEvents, projects, statusChanges, trees } from "@/server/db/sc
 import { listProjects } from "./projects";
 import { listTrees } from "./trees";
 
+/** The dashboard sees drafts as well as published records. */
+const ALL = { includeDrafts: true };
+
 /** A tree not visited for this long (and not lost) is due a visit. */
 export const VISIT_DUE_AFTER_DAYS = 180;
 
@@ -54,8 +57,8 @@ export type ActivityItem =
 
 export async function loadDashboard(db: Database, today: string) {
   const [projectList, treeList, visitRows, changeRows, visits90] = await Promise.all([
-    listProjects(db),
-    listTrees(db),
+    listProjects(db, {}, ALL),
+    listTrees(db, {}, ALL),
     db
       .select({
         createdAt: monitoringEvents.createdAt,
