@@ -15,6 +15,7 @@ import { ProjectStatusBadge } from "@/components/ui/status-badge";
 import { type DirectoryView, directoryHref } from "@/domain/directory-view";
 import { projectStartLabel, treeCountLabel } from "@/domain/project-copy";
 import type { ProjectSummary } from "@/domain/records";
+import { useDockVisible } from "@/lib/use-dock-visible";
 import { cn } from "@/lib/utils";
 import { projectHref } from "./links";
 
@@ -144,7 +145,7 @@ export function DirectoryResults({
           </ul>
         </aside>
         <div className="relative min-h-0">{map}</div>
-        <FloatingSwitch href={listHref} label="Show list" icon="list" />
+        <FloatingSwitch href={listHref} label="Show list" icon="list" stay />
       </div>
     );
   }
@@ -323,21 +324,27 @@ function FloatingSwitch({
   label,
   icon,
   onClick,
+  stay = false,
 }: {
   href: Route;
   label: string;
   icon: "map" | "list";
   onClick?: () => void;
+  /** Keep it on screen while scrolling (over the full-height map, which does not scroll). */
+  stay?: boolean;
 }) {
   const Icon = icon === "map" ? MapIcon : List;
+  const docked = useDockVisible();
+  const shown = stay || docked;
   return (
     <Link
       href={href}
       scroll={false}
       onClick={onClick}
+      data-docked={shown ? "shown" : "hidden"}
       className={cn(
-        "fixed bottom-5 left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-canopy-900 px-5 text-sm font-semibold text-white shadow-float transition-all duration-300 hover:bg-canopy-700 lg:hidden",
-        "animate-in duration-300 fade-in slide-in-from-bottom-4",
+        "fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-canopy-900 px-5 text-sm font-semibold text-white shadow-float transition-[translate,opacity,background-color] duration-300 hover:bg-canopy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime lg:hidden",
+        "data-[docked=hidden]:pointer-events-none data-[docked=hidden]:translate-y-24 data-[docked=hidden]:opacity-0 data-[docked=hidden]:focus-visible:pointer-events-auto data-[docked=hidden]:focus-visible:translate-y-0 data-[docked=hidden]:focus-visible:opacity-100",
       )}
     >
       <Icon aria-hidden="true" className="size-4" />
