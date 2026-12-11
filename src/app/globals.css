@@ -275,6 +275,7 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
@@ -379,5 +380,49 @@
   [data-nextjs-toast],
   nextjs-portal {
     display: none !important;
+  }
+}
+
+/* Homepage intro: the map arrives, projects are planted in the order they
+   started, the record's counts roll up, then the lead project is shown. */
+@keyframes intro-map {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+@keyframes plant {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes plant-ripple {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes roll {
+  from {
+    transform: translateY(0);
   }
 }

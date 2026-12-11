@@ -40,6 +40,18 @@ export function HeroAtlas({
   initialSlug?: string;
 }) {
   const [selectedSlug, setSelectedSlug] = useState(initialSlug ?? projects[0]?.slug);
+  // The first card waits for the intro; later choices appear straight away.
+  const [introDone, setIntroDone] = useState(false);
+  const choose = (slug: string) => {
+    setIntroDone(true);
+    setSelectedSlug(slug);
+  };
+  // Projects are planted on the map in the order they started; planned ones last.
+  const plantOrder = new Map(
+    [...projects]
+      .sort((a, b) => (a.startDate ?? "9999").localeCompare(b.startDate ?? "9999"))
+      .map((project, index) => [project.slug, index]),
+  );
 
   const selected = projects.find((project) => project.slug === selectedSlug) ?? projects[0];
 
@@ -49,7 +61,9 @@ export function HeroAtlas({
   return (
     <div className="flex flex-col gap-6">
       <div className="relative mx-auto w-full max-w-[40rem] lg:max-w-none">
-        <AtlasSvg tone="dark" highlightRegion={selected?.region} />
+        <div className="motion-safe:animate-[intro-map_0.9s_var(--ease-out-soft)_both]">
+          <AtlasSvg tone="dark" highlightRegion={selected?.region} />
+        </div>
 
         <ul aria-label="Projects on the map" className="absolute inset-0">
           {projects.map((project) => {
@@ -60,14 +74,27 @@ export function HeroAtlas({
               <li
                 key={project.slug}
                 className="absolute"
-                style={{ left: `${left}%`, top: `${top}%` }}
+                style={{
+                  left: `${left}%`,
+                  top: `${top}%`,
+                  animation: `plant 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) ${0.55 + (plantOrder.get(project.slug) ?? 0) * 0.11}s both`,
+                }}
               >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-3 -left-3 size-6 rounded-full border-2"
+                  style={{
+                    borderColor: color,
+                    opacity: 0,
+                    animation: `plant-ripple 1s var(--ease-out-soft) ${0.6 + (plantOrder.get(project.slug) ?? 0) * 0.11}s both`,
+                  }}
+                />
                 <button
                   type="button"
                   aria-pressed={isSelected}
                   aria-label={`${project.name}, ${PROJECT_STATUS_INFO[project.status].label.toLowerCase()}`}
-                  onClick={() => setSelectedSlug(project.slug)}
-                  onFocus={() => setSelectedSlug(project.slug)}
+                  onClick={() => choose(project.slug)}
+                  onFocus={() => choose(project.slug)}
                   className="group absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-3"
                 >
                   <span
@@ -119,20 +146,20 @@ export function HeroAtlas({
               top: `${Math.min(Math.max(position.top, 22), 78)}%`,
             }}
           >
-            <SelectedCard project={selected} />
+            <SelectedCard project={selected} intro={!introDone} />
           </div>
         )}
       </div>
 
       {selected && (
         <div className="lg:hidden" key={selected.slug}>
-          <SelectedCard project={selected} />
+          <SelectedCard project={selected} intro={!introDone} />
         </div>
       )}
 
       <ul
         aria-label="Status key"
-        className="grid grid-cols-2 gap-x-6 gap-y-2.5 px-1 text-[0.8125rem] text-mint sm:flex sm:flex-wrap sm:justify-center sm:px-0"
+        className="grid grid-cols-2 gap-x-6 gap-y-2.5 px-1 text-[0.8125rem] text-mint motion-safe:animate-[intro-up_0.5s_var(--ease-out-soft)_1.9s_both] sm:flex sm:flex-wrap sm:justify-center sm:px-0"
       >
         {PROJECT_STATUSES.map((status) => {
           const color = PROJECT_STATUS_COLOR[status].dark;
@@ -156,9 +183,16 @@ export function HeroAtlas({
   );
 }
 
-function SelectedCard({ project }: { project: AtlasProject }) {
+function SelectedCard({ project, intro }: { project: AtlasProject; intro: boolean }) {
   return (
-    <article className="pointer-events-auto animate-in rounded-2xl border border-lime/20 bg-canopy-900/95 p-5 shadow-glow backdrop-blur duration-300 zoom-in-95 fade-in">
+    <article
+      className={cn(
+        "pointer-events-auto rounded-2xl border border-lime/20 bg-canopy-900/95 p-5 shadow-glow backdrop-blur",
+        intro
+          ? "motion-safe:animate-[intro-up_0.6s_var(--ease-out-soft)_1.65s_both]"
+          : "animate-in duration-300 zoom-in-95 fade-in",
+      )}
+    >
       <p className="kicker text-mint">
         {PROJECT_CATEGORY_INFO[project.category].label} · {project.region}
       </p>

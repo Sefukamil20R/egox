@@ -14,6 +14,7 @@ import type { Route } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { HeroAtlas } from "@/components/geo/hero-atlas";
+import { RollingNumber } from "@/components/motion/rolling-number";
 import { ProjectCard } from "@/components/projects/project-card";
 import { treeHref } from "@/components/trees/links";
 import { TreeQrTag } from "@/components/trees/tree-qr-tag";
@@ -126,10 +127,10 @@ export default async function HomePage() {
     null,
   );
   const ledger = [
-    { label: "projects on the map", value: String(projects.length) },
-    { label: "regions of Ethiopia", value: String(regionCount) },
-    { label: "trees with a QR tag", value: String(trees.length) },
-    { label: "monitoring visits logged", value: String(visitTotal) },
+    { label: "projects on the map", value: projects.length as number | string },
+    { label: "regions of Ethiopia", value: regionCount },
+    { label: "trees with a QR tag", value: trees.length },
+    { label: "monitoring visits logged", value: visitTotal },
     ...(lastVisit ? [{ label: "latest field visit", value: formatCalendarDate(lastVisit) }] : []),
   ];
 
@@ -141,7 +142,7 @@ export default async function HomePage() {
         className="on-dark relative -mt-px overflow-hidden canopy-backdrop text-white"
       >
         <div className="page-container grid grid-cols-1 items-center gap-10 pt-12 pb-10 md:pt-16 lg:grid-cols-12 lg:gap-6 lg:pt-14 lg:pb-12">
-          <div className="animate-rise lg:col-span-5">
+          <div className="lg:col-span-5">
             <p className="eyebrow text-lime">Ethiopia Green Opportunity Exchange</p>
             <h1
               id="hero-title"
@@ -167,7 +168,7 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="animate-rise [animation-delay:120ms] lg:col-span-7 lg:-mr-8">
+          <div className="lg:col-span-7 lg:-mr-8">
             <HeroAtlas projects={projects} initialSlug={HOME_FEATURES.leadProjectSlug} />
           </div>
         </div>
@@ -175,11 +176,17 @@ export default async function HomePage() {
           <div className="page-container py-6 md:py-7">
             <h2 className="sr-only">In the record today</h2>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
-              {ledger.map(({ label, value }) => (
+              {ledger.map(({ label, value }, index) => (
                 <div key={label} className="flex flex-col-reverse gap-0.5">
                   <dt className="text-sm text-mint">{label}</dt>
                   <dd className="font-display text-2xl font-semibold text-white tabular-nums">
-                    {value}
+                    {typeof value === "number" ? (
+                      <RollingNumber value={value} delay={0.9 + index * 0.12} />
+                    ) : (
+                      <span className="inline-block motion-safe:animate-[intro-up_0.6s_var(--ease-out-soft)_1.5s_both]">
+                        {value}
+                      </span>
+                    )}
                   </dd>
                 </div>
               ))}
