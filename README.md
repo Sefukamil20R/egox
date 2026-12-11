@@ -68,7 +68,7 @@ Secrets stay server-side and must never be committed.
 
 Set `ADMIN_PASSCODE` (12+ characters) and `SESSION_SECRET` (32+ random characters, e.g. `openssl rand -base64 48`) in `.env.local` or the host's environment, restart, and open `/admin`. Without both, `/admin/login` says that sign-in is not set up and every management page redirects there.
 
-- **Sign-in:** one shared passcode. Five attempts per client and fifty per site every 15 minutes. Each sign-in starts a new session that ends eight hours later, on sign-out, or with "Sign out of all devices". Changing either setting ends every session.
+- **Sign-in:** one shared passcode. Five attempts per client and fifty per site every 15 minutes. Each sign-in starts a new session that ends 30 days later, on sign-out, or with "Sign out of all devices". Changing either setting ends every session.
 - **Records:** projects, trees and visits can be created, edited and deleted, each deletion behind a confirmation. Deleting a project keeps its trees; a tree can also be removed from a project without being deleted. Project addresses and tree IDs (and so their QR codes) never change while the record exists.
 - **Tree status:** follows the most recent dated information, a monitoring visit or a manual correction. A visit dated before newer information is kept but does not change the status, and the dashboard says so. A correction always needs a reason, which is shown on the public profile.
 - **Checks:** every save is validated on the server, including that coordinates fall inside the chosen region. A form opened before someone else saved the same record is refused instead of overwriting their change.

@@ -181,7 +181,7 @@ export const recordEdits = sqliteTable(
  * Admin sessions. The browser holds a random token; only its HMAC-SHA256
  * (keyed with SESSION_SECRET) is stored, so a copy of the database cannot be
  * used to sign in, and changing the secret ends every session. Sessions expire
- * eight hours after sign-in and are deleted on sign-out.
+ * 30 days after sign-in and are deleted on sign-out.
  */
 export const adminSessions = sqliteTable(
   "admin_sessions",

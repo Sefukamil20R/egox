@@ -9,7 +9,7 @@ import "server-only";
  *   only an HMAC of it, keyed by a value derived from SESSION_SECRET and
  *   ADMIN_PASSCODE: a copied database cannot be used to sign in, and changing
  *   either setting ends every session at once.
- * - Sessions end eight hours after sign-in (not extended by activity), on
+ * - Sessions end 30 days after sign-in (not extended by activity), on
  *   sign-out, or with "sign out of all devices".
  * - `requireAdmin()` is the authorization check. Every admin page, layout and
  *   server action calls it; proxy middleware is never relied on.
@@ -26,7 +26,7 @@ import { getServerEnv } from "@/server/env";
 import type { AdminConfig } from "@/server/env.schema";
 import { clientAddress, clientKey, consumeRateLimit } from "@/server/rate-limit";
 
-export const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 export const LOGIN_LIMIT_PER_CLIENT = 5;
 export const LOGIN_LIMIT_SITE = 50;

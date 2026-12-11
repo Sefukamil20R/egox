@@ -100,10 +100,10 @@ test.describe("access", () => {
     const cookie = (await context.cookies()).find((c) => c.name === "__Host-egox_admin");
     expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Strict", path: "/" });
     expect(cookie?.value).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    // Absolute eight-hour expiry, set at sign-in.
-    const hours = ((cookie?.expires ?? 0) * 1000 - Date.now()) / 3_600_000;
-    expect(hours).toBeGreaterThan(7.9);
-    expect(hours).toBeLessThanOrEqual(8);
+    // Absolute 30-day expiry, set at sign-in.
+    const days = ((cookie?.expires ?? 0) * 1000 - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(29.9);
+    expect(days).toBeLessThanOrEqual(30);
 
     await accountAction(page, "Sign out");
     await expect(page).toHaveURL(/\/admin\/login\?signed-out=1$/);

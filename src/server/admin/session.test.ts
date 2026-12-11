@@ -42,7 +42,7 @@ describe("sessions", () => {
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
-  it("expires eight hours after sign-in", async () => {
+  it("expires 30 days after sign-in", async () => {
     const start = Date.UTC(2026, 11, 10, 8);
     const { token, expiresAt } = await createSession(db, admin, start);
     expect(expiresAt.getTime() - start).toBe(SESSION_TTL_MS);

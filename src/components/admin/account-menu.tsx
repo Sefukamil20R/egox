@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-const TIME = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
+const DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
   timeZone: "Africa/Addis_Ababa",
 });
 
@@ -36,7 +37,7 @@ export function AccountMenu({
 }) {
   const signOut = useRef<HTMLFormElement>(null);
   const signOutAll = useRef<HTMLFormElement>(null);
-  const ends = TIME.format(new Date(expiresAt));
+  const ends = DATE.format(new Date(expiresAt));
 
   return (
     <>
@@ -58,12 +59,12 @@ export function AccountMenu({
             EG
           </span>
           {compact ? (
-            <span className="sr-only">Management account, session ends {ends}</span>
+            <span className="sr-only">Management account, signed in until {ends}</span>
           ) : (
             <>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm font-semibold text-white">Management</span>
-                <span className="text-xs text-mint-muted">Session ends {ends}</span>
+                <span className="text-xs text-mint-muted">Signed in until {ends}</span>
               </span>
               <ChevronsUpDown aria-hidden="true" className="size-4 text-mint-muted" />
             </>
@@ -78,7 +79,7 @@ export function AccountMenu({
           <DropdownMenuLabel className="px-3 pt-2 pb-2.5 font-normal">
             <span className="block text-sm font-semibold text-ink">Signed in to management</span>
             <span className="block text-[0.8125rem] text-ink-muted">
-              Session ends at {ends} (Addis Ababa time)
+              Stays signed in on this device until {ends}
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator className="mx-1.5 my-1 bg-line" />

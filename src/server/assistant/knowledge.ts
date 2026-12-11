@@ -137,10 +137,20 @@ let cached: KnowledgeDocument[] | undefined;
 /** The knowledge files, read and validated once per process. */
 export function loadKnowledgeDocuments(dir = KNOWLEDGE_DIR): KnowledgeDocument[] {
   if (dir === KNOWLEDGE_DIR && cached) return cached;
-  const docs = readdirSync(dir)
+  // The files are traced explicitly (`outputFileTracingIncludes` in next.config.ts),
+  // so the bundler is told not to trace these dynamic paths, which would pull in the whole project.
+  const docs = readdirSync(/* turbopackIgnore: true */ dir)
     .filter((file) => file.endsWith(".md"))
     .sort()
-    .map((file) => parseKnowledgeFile(readFileSync(join(dir, file), "utf8"), file));
+    .map((file) =>
+      parseKnowledgeFile(
+        readFileSync(
+          /* turbopackIgnore: true */ join(/* turbopackIgnore: true */ dir, file),
+          "utf8",
+        ),
+        file,
+      ),
+    );
   const ids = new Set<string>();
   for (const doc of docs) {
     if (ids.has(doc.id)) throw new Error(`Duplicate knowledge id ${doc.id}`);

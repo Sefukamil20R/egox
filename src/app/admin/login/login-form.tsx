@@ -39,7 +39,7 @@ export function LoginForm({ signedOut }: { signedOut: boolean }) {
         name="passcode"
         label="Passcode"
         maxLength={200}
-        hint="Sessions last eight hours. Sign out on shared computers."
+        hint="You stay signed in on this device for 30 days."
       />
       <SubmitButton pendingLabel="Signing in">
         <LockKeyhole aria-hidden="true" />
