@@ -447,12 +447,14 @@ export default function AboutPage() {
           />
           <dl className="mt-12 grid grid-cols-1 gap-x-12 md:mt-16 md:grid-cols-2">
             {credits.map(({ term, detail, icon: Icon }) => (
-              <div key={term} className="flex gap-4 border-t border-line-strong py-6">
-                <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-canopy-600" />
-                <div>
-                  <dt className="font-semibold text-ink">{term}</dt>
-                  <dd className="mt-1 text-[0.9375rem] leading-relaxed text-ink-soft">{detail}</dd>
-                </div>
+              <div key={term} className="border-t border-line-strong py-6">
+                <dt className="flex items-center gap-4 font-semibold text-ink">
+                  <Icon aria-hidden="true" className="size-5 shrink-0 text-canopy-600" />
+                  {term}
+                </dt>
+                <dd className="mt-1 pl-9 text-[0.9375rem] leading-relaxed text-ink-soft">
+                  {detail}
+                </dd>
               </div>
             ))}
           </dl>
