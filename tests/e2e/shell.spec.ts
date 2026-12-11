@@ -184,6 +184,8 @@ test.describe("footer", () => {
 
 test.describe("product language", () => {
   test("no page presents itself as a demo, prototype or unfinished section", async ({ page }) => {
+    // Visits every public page in turn, so it needs longer than one page.
+    test.setTimeout(120_000);
     for (const path of PUBLIC_PAGES) {
       await page.goto(path);
       const text = await page.locator("body").innerText();
